@@ -3,3 +3,5 @@
 .practice-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin:16px 0}.practice-stats div{padding:12px;background:#f9faf5;border-radius:7px}.practice-stats span{display:block;color:var(--muted);font-size:.9rem}#clear-message:not(:empty){display:block;margin-top:12px;color:var(--green)}
 
 .practice-status{display:block;margin-top:10px;color:var(--muted);font-size:.86rem}.practice-status.complete{font-weight:650;color:#365b3f}.mode .launch{margin-top:8px}@media(max-width:560px){.practice-status{grid-column:2;margin-top:5px}}
+
+.current-label{display:block;color:var(--red)}.lesson-checklist h2{font-size:1.65rem}.lesson-checklist p{color:var(--muted);margin-top:8px}.activity-list{display:flex;flex-wrap:wrap;gap:10px 20px;margin:16px 0}.activity-list label{min-height:44px;display:flex;align-items:center;gap:8px}.activity-list input{width:18px;height:18px;accent-color:var(--green)}.activity-list small{display:block;color:var(--muted)}@media(max-width:560px){.lessonrow .status{max-width:116px}.activity-list{display:grid;grid-template-columns:1fr 1fr}}
