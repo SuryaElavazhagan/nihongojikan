@@ -6,6 +6,14 @@ Each lesson test draws 15 written questions from a separate assessment bank. Lea
 
 The end of each lesson includes the third-edition Dialogue and Grammar vocabulary with original English recall cues. Lessons 1–6 contain 66, 57, 56, 62, 52, and 47 entries respectively. Vocabulary rounds prioritize words the learner has yet to practice. The publisher lists official companion decks in the [GENKI self-study room](https://genki3.japantimes.co.jp/en/student/). Lesson membership was cross-checked against [Sakura Flashcards](https://sakura-flashcards.vercel.app/studysets/genki-1/lesson-1/vocabulary), [GenkiQuest](https://www.genkiquest.com/genki-vocabulary/lesson-1), and the publisher’s [third-edition vocabulary revision notes](https://bookclub2.japantimes.co.jp/download/files/genki3/genki3rd_rev_tango.pdf).
 
+## Anki downloads
+
+| Study path | Deck | Contents |
+| --- | --- | --- |
+| N4 preparation | [Download Genki I vocabulary (.apkg)](https://raw.githubusercontent.com/SuryaElavazhagan/nihongojikan/main/n4/genki-1-vocabulary.apkg) | Third edition, Lessons 1–12, plus greetings and numbers |
+
+Import the downloaded file into Anki. Open the **Kotoba · Genki I (3rd edition)** deck to study everything, or choose a numbered lesson. Each note has a Japanese recognition card and an English-to-Japanese recall card. Readings appear on the answer side. In Anki’s Browse window, search `tag:section::main_vocabulary` to find the main lesson lists. Useful expressions and reading vocabulary have their own tags.
+
 ## Run locally
 
 From the repository root, run `python3 -m http.server 8766 --bind 0.0.0.0 --directory dist`. Open port 8766 at the host's LAN or Tailscale address.
