@@ -26,8 +26,45 @@ for(const [i,lesson] of lessons.entries()){
   });
  }
 }
+// Match only the authored spellings, readings, and romanizations for each token.
+function writtenForm(value){
+ return normal(value).replace(/['’・,，]/g,"").replace(/ō/g,"ou").replace(/ū/g,"uu");
+}
+function tokenSpellings(token){
+ const forms=token.split("~");
+ const kana=forms.find(form=>wanakana.isKana(form));
+ if(kana)forms.push(wanakana.toRomaji(kana));
+ const spokenParticles={"は":"wa","へ":"e","を":"o","への":"eno"};
+ if(spokenParticles[token])forms.push(spokenParticles[token]);
+ return [...new Set(forms.map(writtenForm))];
+}
+const examBank=examLessons.map((lesson,level)=>Object.fromEntries(skills.map(skill=>{
+ const items=lesson[skill].split("\n").map((row,index)=>{
+  const [cue,prompt,key,why]=row.split("|");
+  const variants=key.split("/").map(answer=>answer.split(" "));
+  const item={id:`exam1-${level}-${skill}-${index}`,level,skill,cue,prompt,why,
+   written:variants.map(tokens=>tokens.map(tokenSpellings)),
+   reading:variants[0].map(token=>token.split("~").find(form=>wanakana.isKana(form))||token.split("~")[0]).join(skill==="particles"?" ":""),
+   answers:variants.map(tokens=>tokens.map(token=>token.split("~")[0]).join(skill==="particles"?" ":""))};
+  bank.set(item.id,item);
+  return item;
+ });
+ return [skill,items];
+})));
+function matchesWritten(tokens,input){
+ let offsets=new Set([0]);
+ for(const forms of tokens){
+  const next=new Set();
+  for(const offset of offsets){
+   for(const form of forms)if(input.startsWith(form,offset))next.add(offset+form.length);
+  }
+  if(!next.size)return false;
+  offsets=next;
+ }
+ return offsets.has(input.length);
+}
 const storeKey="kotoba-study-v1";
-const emptyState=()=>({currentLesson:null,marked:{},tests:{},practice:{},missed:[],session:null,result:null});
+const emptyState=()=>({currentLesson:null,examSeen:{},marked:{},tests:{},practice:{},missed:[],session:null,result:null});
 let state=emptyState();
 try{const saved=JSON.parse(localStorage.getItem(storeKey));if(saved)Object.assign(state,saved)}catch{}
 function save(){try{localStorage.setItem(storeKey,JSON.stringify(state))}catch{document.querySelector("#save-warning")?.remove();document.body.insertAdjacentHTML("beforeend",'<p id="save-warning" role="status">Browser storage is unavailable. Progress lasts for this visit.</p>')}}
@@ -109,6 +146,7 @@ function clearLevel(i){
  if(!window.confirm(`Clear Lesson ${num(i)} — ${lessons[i].title}? This erases its saved scores, practice progress, mistakes, and unfinished lesson session in this browser.`))return;
  const keep=id=>bank.get(id)?.level!==i;
  delete state.tests[i];
+ delete state.examSeen[i];
  delete state.practice[i];
  delete state.marked[i];
  state.missed=state.missed.filter(keep);
@@ -141,7 +179,7 @@ function lessonPage(i){
 function startPage(i,mode,skill){
  const l=lessons[i],isTest=mode==="test";
  return `<div class="study">${back("lesson/"+i,"Back to "+l.title)}<div class="panel"><div class="eyebrow">Lesson ${num(i)} &nbsp;/&nbsp; ${l.title}</div><h1 style="margin:12px 0">${isTest?"Lesson test":names[skill]}</h1>
- <p>${isTest?("Answer five questions per skill. Choose particles, build sentences using a tile bank, and recall vocabulary from English."+ (i?" Each skill includes one question from an earlier lesson.":"")):({particles:"Fill each gap using the context and the particle bank.",sentences:"Tap tiles to make the requested Japanese sentence. Tap a placed tile to take it back.",vocab:"Recall the Japanese word from an English cue. Enter kana, kanji, or romaji."}[skill])}</p>
+ <p>${isTest?("Solve five new situations per skill. Supply particle sequences, rewrite sentences without tiles, and infer vocabulary from context. Type in kana, kanji, or romaji. Use the names and wording specified in each question."+ (i?" Each skill includes one question from an earlier lesson.":"")):({particles:"Fill each gap using the context and the particle bank.",sentences:"Tap tiles to make the requested Japanese sentence. Tap a placed tile to take it back.",vocab:"Recall the Japanese word from an English cue. Enter kana, kanji, or romaji."}[skill])}</p>
  <p class="intro">${isTest?"Pass with 12/15 overall and at least 3/5 in every skill. Answers and explanations appear after the final question.":"Eight questions with feedback after each answer. Missed items go into your review list."}</p>
  ${state.tests[i]&&isTest?`<p>Best score <strong>${state.tests[i].best}/15</strong> · ${state.tests[i].attempts} attempt(s) · ${done(i)?"Passed":"In progress"}</p>`:""}
  ${state.session?`<p class="alert">Starting a new session replaces your unfinished one. ${link("session","Resume session","textlink")}</p>`:""}<div class="actions"><button class="btn" id="begin">${isTest?"Start test":"Start practice"}</button></div></div></div>`;
@@ -149,13 +187,18 @@ function startPage(i,mode,skill){
 function buildIds(mode,i,skill){
  if(mode==="review")return shuffle(state.missed.filter(id=>bank.has(id))).slice(0,15);
  if(mode==="practice")return shuffle(lessons[i][skill]).slice(0,8).map(q=>q.id);
+ const history=new Map((state.examSeen[i]||[]).map((id,n)=>[id,n]));
+ const seen=new Set(Object.values(state.examSeen).flat());
+ const fresh=items=>shuffle(items).sort((a,b)=>
+  Number(seen.has(a.id))-Number(seen.has(b.id)) || (history.get(a.id)??-1)-(history.get(b.id)??-1));
  return shuffle(skills.flatMap(k=>{
-  const current=shuffle(lessons[i][k]);
-  return i?[...current.slice(0,4),shuffle(lessons.slice(0,i).flatMap(l=>l[k]))[0]]:current.slice(0,5);
+  const current=fresh(examBank[i][k]);
+  return i?[...current.slice(0,4),fresh(examBank.slice(0,i).flatMap(l=>l[k]))[0]]:current.slice(0,5);
  })).map(q=>q.id);
 }
 function begin(mode,i,skill){
  const ids=buildIds(mode,i,skill);if(!ids.length)return;
+ if(mode==="test")state.examSeen[i]=[...(state.examSeen[i]||[]).filter(id=>!ids.includes(id)),...ids];
  state.session={mode,level:i,skill,ids,index:0,answers:[],draft:"",picked:[],tiles:[],checked:false};
  prepare();save();location.hash="session";
 }
@@ -163,15 +206,27 @@ function prepare(){
  const s=state.session,q=bank.get(s.ids[s.index]);
  s.draft="";s.picked=[];s.checked=false;s.tiles=q.tiles?shuffle(q.tiles):[];
 }
-const solution=q=>q.skill==="vocab"?q.kana+(q.kanji?` (${q.kanji})`:""):q.answers.map(a=>a==="∅"?"no particle":a.replaceAll(" ","")).join(" / ");
-function correct(q,val){return q.answers.some(a=>normal(a)===normal(val))}
+function solution(q){
+ if(q.written){
+  const models=[...new Set(q.answers)].join(" / ");
+  return q.reading===q.answers[0]?models:`${models} · ${q.reading}`;
+ }
+ return q.skill==="vocab"?q.kana+(q.kanji?` (${q.kanji})`:""):q.answers.map(a=>a==="∅"?"no particle":a.replaceAll(" ","")).join(" / ");
+}
+function correct(q,val){
+ if(q.written)return q.written.some(tokens=>matchesWritten(tokens,writtenForm(val)));
+ return q.answers.some(a=>normal(a)===normal(val));
+}
 function reviewNote(q,val,ok){return `<div class="feedback ${ok?"":"wrong"}"><strong>${ok?"Correct":"Review this answer"}</strong>${ok?"":`<p>Your answer · ${escapeHtml(val)||"Skipped"}</p>`}<p>Answer · <b>${solution(q)}</b></p><p>${q.why}</p></div>`}
 function sessionPage(){
  const s=state.session;if(!s)return `<div class="panel"><h2>No active session</h2>${link("desk","Study desk","textlink")}</div>`;
- const q=bank.get(s.ids[s.index]),checked=s.checked,selected=q.skill==="sentences"?s.picked.map(n=>s.tiles[n]).join(""):s.draft;
+ const q=bank.get(s.ids[s.index]),checked=s.checked,selected=q.tiles?s.picked.map(n=>s.tiles[n]).join(""):s.draft;
  const button=(a,kind,n,sel=false)=>`<button type="button" class="chip${sel?" selected":""}" data-${kind}="${n}" ${checked?"disabled":""} ${kind==="value"?`aria-pressed="${sel}"`:""}>${a}</button>`;
  let input="";
- if(q.skill==="particles"){
+ if(q.written){
+  const label={particles:"Particles in gap order · separate them with spaces",sentences:"Your revised sentence or requested reply",vocab:"Word or form requested"}[q.skill];
+  input=`<p class="prompt jp" lang="ja">${q.prompt}</p><label>${label}<input class="field" id="word" autocomplete="off" autocapitalize="none" spellcheck="false" value="${escapeHtml(s.draft)}" ${checked?"disabled":""}></label>`;
+ }else if(q.skill==="particles"){
   input=`<p class="prompt jp" lang="ja">${q.prompt}</p><div class="choices">${["は","が","を","に","へ","で","と","も","の","か","から","∅"].map(a=>button(a==="∅"?"No particle":a,"value",a,s.draft===a)).join("")}</div>`;
  }else if(q.skill==="sentences"){
   input=`<div class="tilebox" aria-label="Your sentence">${s.picked.length?s.picked.map((n,j)=>button(s.tiles[n],"remove",j)).join(""):'<span class="muted">Your sentence appears here</span>'}</div><div class="choices" aria-label="Available tiles">${s.tiles.map((a,n)=>s.picked.includes(n)?"":button(a,"add",n)).join("")}</div>`;
@@ -180,14 +235,14 @@ function sessionPage(){
  }
  return `<div class="study">${back("desk","Study desk")}<div class="between"><h2>${s.mode==="test"?"Lesson test":s.mode==="review"?"Mistake review":names[q.skill]+" practice"}</h2><span class="sub">Lesson ${num(q.level)}</span></div>
  <section class="panel quiz"><div class="row"><span class="eyebrow">${names[q.skill]}</span><span class="sub">Question ${s.index+1} of ${s.ids.length}</span></div><div class="track"><i style="width:${(s.index+1)/s.ids.length*100}%"></i></div>
- <h2>${q.skill==="vocab"?"What’s the Japanese word?":q.skill==="particles"?"Fill in the particle":"Build the sentence"}</h2><p class="${q.skill==="vocab"?"prompt":""}">${q.cue}</p>${input}
+ <h2>${q.written?({particles:"Complete the particle sequence",sentences:"Write your answer",vocab:"Read for meaning"}[q.skill]):q.skill==="vocab"?"What’s the Japanese word?":q.skill==="particles"?"Fill in the particle":"Build the sentence"}</h2><p class="${q.skill==="vocab"?"prompt":""}">${q.cue}</p>${input}
  ${checked?reviewNote(q,selected,correct(q,selected)):""}<div class="actions">${checked?`<button class="btn" id="next">${s.index+1===s.ids.length?"See results":"Next question"}</button>`:`<button id="submit" class="btn" ${selected.trim()?"":"disabled"}>${s.mode==="test"?"Submit answer":"Check answer"}</button><button id="skip" class="btn ghost">${s.mode==="test"?"Skip question":"Show answer"}</button>`}</div></section></div>`;
 }
 function submit(skip=false){
  const s=state.session;if(s.checked)return;
  const q=bank.get(s.ids[s.index]);
  if(skip){s.draft="";s.picked=[]}
- const val=q.skill==="sentences"?s.picked.map(n=>s.tiles[n]).join(""):s.draft.trim();
+ const val=q.tiles?s.picked.map(n=>s.tiles[n]).join(""):s.draft.trim();
  if(!skip&&!val)return;
  s.answers.push({id:q.id,val,ok:!skip&&correct(q,val)});
  if(s.mode==="test"){advance();return}
