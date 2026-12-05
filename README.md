@@ -12,7 +12,7 @@ The end of each lesson includes the third-edition Dialogue and Grammar vocabular
 | --- | --- | --- |
 | N4 preparation | [Download Genki I vocabulary (.apkg)](https://raw.githubusercontent.com/SuryaElavazhagan/nihongojikan/main/n4/genki-1-vocabulary.apkg) | Third edition, Lessons 1–12, plus greetings and numbers |
 
-Import the downloaded file into Anki. Open the **Kotoba · Genki I (3rd edition)** deck to study everything, or choose a numbered lesson. Each note has a Japanese recognition card and an English-to-Japanese recall card. Readings appear on the answer side. In Anki’s Browse window, search `tag:section::main_vocabulary` to find the main lesson lists. Useful expressions and reading vocabulary have their own tags.
+Import the downloaded file into Anki. Open the **Kotoba · Genki I (3rd edition)** deck to study everything, or choose a numbered lesson. Each note has a Japanese recognition card and an English-to-Japanese recall card. On Japanese prompts, the opening material and Lessons 1–2 show kana first with the written form underneath. Lessons 3–12 show the written form first with its kana reading underneath. A word like カメラ appears once. English prompts reveal the same Japanese layout when you flip. To update an existing deck, import the new file into the same Anki profile to keep your review history. In Anki’s Browse window, search `tag:section::main_vocabulary` to find the main lesson lists. Useful expressions and reading vocabulary have their own tags.
 
 ## Run locally
 
