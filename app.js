@@ -1,0 +1,171 @@
+"use strict";
+const skills = ["particles","sentences","vocab"];
+const names = {particles:"Particles",sentences:"Sentence building",vocab:"Vocabulary"};
+const taglines = {particles:"Choose the right connection.",sentences:"Build a thought, tile by tile.",vocab:"Recall the words you need."};
+const glyphs = {particles:"は",sentences:"文",vocab:"語"};
+const icons = {
+ particles:'<circle cx="5" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="m8 11 7-4m-7 6 7 4"/>',
+ sentences:'<rect x="2" y="4" width="12" height="6" rx="1"/><rect x="8" y="14" width="14" height="6" rx="1"/><path d="M17 7h5M2 17h3"/>',
+ vocab:'<path d="M3 4c4-1 7 0 9 2 2-2 5-3 9-2v15c-4-1-7 0-9 2-2-2-5-3-9-2zM12 6v15"/>'
+};
+const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${icons[k]}</svg>`;
+const main=document.querySelector("main");
+const escapeHtml=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const normal=x=>x.normalize("NFKC").toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).replace(/[\s。、.?!！？]/g,"");
+const shuffle=list=>{let out=[...list];for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]]}return out};
+const bank=new Map();
+for(const [i,lesson] of lessons.entries()){
+ for(const skill of skills){
+  lesson[skill]=lesson[skill].split("\n").map((line,index)=>{
+   const [a,b,c,d]=line.split("|");
+   const item={id:`${i}-${skill}-${index}`,level:i,skill};
+   if(skill==="particles")Object.assign(item,{cue:a,prompt:b.replace("＿","（　）"),answers:c.split("/"),why:d});
+   if(skill==="sentences")Object.assign(item,{cue:a,tiles:[...b.split(" "),...c.split(" ")],answers:[b,...(d?[d]:[])],why:"Keep particles with their nouns and follow the form requested in the prompt."});
+   if(skill==="vocab")Object.assign(item,{cue:c,prompt:"",kana:a,kanji:b,romaji:d,answers:[a,b,d].filter(Boolean),why:`${b?b+" · ":""}${a} (${d}) means “${c}.”`});
+   bank.set(item.id,item);return item;
+  });
+ }
+}
+const storeKey="kotoba-study-v1";
+let state={tests:{},missed:[],session:null,result:null};
+try{const saved=JSON.parse(localStorage.getItem(storeKey));if(saved)Object.assign(state,saved)}catch{}
+function save(){try{localStorage.setItem(storeKey,JSON.stringify(state))}catch{document.querySelector("#save-warning")?.remove();document.body.insertAdjacentHTML("beforeend",'<p id="save-warning" role="status">Browser storage is unavailable. Progress lasts for this visit.</p>')}}
+const num=i=>String(i+1).padStart(2,"0");
+const done=i=>Boolean(state.tests[i]?.passed);
+const nextLevel=()=>Math.max(0,lessons.findIndex((l,i)=>!done(i)));
+const passCount=()=>lessons.filter((l,i)=>done(i)).length;
+const link=(href,label,cls="btn")=>`<a class="${cls}" href="#${href}">${label}</a>`;
+const back=(href,label)=>link(href,label,"back");
+const resume=()=>state.session?`<div class="panel between"><span><strong>Session in progress</strong> · ${state.session.mode==="test"?"Lesson test":state.session.mode==="review"?"Mistake review":"Practice"} · ${state.session.index+1} of ${state.session.ids.length}</span>${link("session","Resume")}</div>`:"";
+function cards(i){return `<div class="cards">${skills.map(k=>`<a href="#practice/${i}/${k}" class="mode ${k}" data-glyph="${glyphs[k]}"><span class="ico">${icon(k)}</span><h3>${names[k]}</h3><p>${taglines[k]}</p><span class="launch">Practice ${k==="sentences"?"sentences":k==="vocab"?"vocabulary":"particles"}</span></a>`).join("")}</div>`}
+function rows(){return `<div class="lessonlist">${lessons.map((l,i)=>`<a class="lessonrow ${i===nextLevel()&&!done(i)?"current":""}" href="#lesson/${i}"><span class="number">${num(i)}</span><div><strong>${l.title}</strong><small lang="ja">${l.jp}</small></div><span class="sub">${l.topics}</span><span class="status ${i===nextLevel()?"current":""}">${done(i)?"✓ Passed":state.tests[i]?"Retry test":i===nextLevel()?"Current lesson":"View lesson"}</span></a>`).join("")}</div>`}
+function progress(){return `<div class="pathprogress"><span>${passCount()} of 6 passed</span><span class="track"><i style="width:${passCount()/6*100}%"></i></span></div>`}
+function desk(){
+ const i=nextLevel(),l=lessons[i],all=passCount()===6;
+ return `<span class="eyebrow">Genki I &nbsp;/&nbsp; Lessons 01–06</span><div class="titleline"><h1>Your study desk</h1><span class="goal">Study goal &nbsp;·&nbsp; <strong>JLPT N4</strong></span></div>
+ <section class="hero"><div class="hero-copy"><span class="eyebrow">${all?"Revisit":"Current lesson"} &nbsp;/&nbsp; ${num(i)}</span><h2>${l.title}</h2><p>${l.focus}</p><div class="actions">${link("lesson/"+i,icon("vocab")+" Study lesson","btn light")}${link("test/"+i,"Take lesson test","btn ghost")}</div></div><div class="art" role="img" aria-label="The Great Wave off Kanagawa, a woodblock print by Katsushika Hokusai"></div></section>
+ ${state.session?'<div style="margin-top:16px">'+resume()+'</div>':""}<div class="sectionhead"><h2>Practice studio</h2><span class="sub">Lesson ${num(i)}</span></div>${cards(i)}
+ <div class="sectionhead"><h2>Your lesson path</h2>${progress()}</div>${rows()}`;
+}
+function lessonPage(i){
+ const l=lessons[i];
+ return `${back("lessons","All lessons")}<div class="eyebrow">Genki I &nbsp;/&nbsp; Lesson ${num(i)}</div><div class="titleline"><h1>${l.title}</h1><span class="sub" lang="ja">${l.jp}</span></div><p class="intro">${l.focus}</p>
+ <div class="sectionhead"><h2>Grammar notes</h2></div><div class="notes">${l.notes.map(([name,rule,example,gloss])=>`<article class="panel"><h3>${name}</h3><p>${rule}</p><div class="jp" lang="ja">${example}</div><small>${gloss}</small></article>`).join("")}</div>
+ <details class="panel"><summary>Vocabulary list · ${l.vocab.length} words</summary><div class="vwords">${l.vocab.map(q=>`<div><b class="jp" lang="ja">${q.kanji||q.kana}</b><span>${q.kana} · ${q.romaji}</span>${q.cue}</div>`).join("")}</div></details><div class="sectionhead"><h2>Practice studio</h2></div>${cards(i)}
+ <section class="panel testbox"><h3>Lesson ${num(i)} test</h3><p>15 questions across all three skills${i?", including earlier lessons":""}.</p><div class="actions">${link("test/"+i,"Take lesson test")}</div></section>`;
+}
+function startPage(i,mode,skill){
+ const l=lessons[i],isTest=mode==="test";
+ return `<div class="study">${back("lesson/"+i,"Back to "+l.title)}<div class="panel"><div class="eyebrow">Lesson ${num(i)} &nbsp;/&nbsp; ${l.title}</div><h1 style="margin:12px 0">${isTest?"Lesson test":names[skill]}</h1>
+ <p>${isTest?("Answer five questions per skill. Choose particles, build sentences using a tile bank, and recall vocabulary from English."+ (i?" Each skill includes one question from an earlier lesson.":"")):({particles:"Fill each gap using the context and the particle bank.",sentences:"Tap tiles to make the requested Japanese sentence. Tap a placed tile to take it back.",vocab:"Recall the Japanese word from an English cue. Enter kana, kanji, or romaji."}[skill])}</p>
+ <p class="intro">${isTest?"Pass with 12/15 overall and at least 3/5 in every skill. Answers and explanations appear after the final question.":"Eight questions with feedback after each answer. Missed items go into your review list."}</p>
+ ${state.tests[i]&&isTest?`<p>Best score <strong>${state.tests[i].best}/15</strong> · ${state.tests[i].attempts} attempt(s) · ${done(i)?"Passed":"In progress"}</p>`:""}
+ ${state.session?`<p class="alert">Starting a new session replaces your unfinished one. ${link("session","Resume session","textlink")}</p>`:""}<div class="actions"><button class="btn" id="begin">${isTest?"Start test":"Start practice"}</button></div></div></div>`;
+}
+function buildIds(mode,i,skill){
+ if(mode==="review")return shuffle(state.missed.filter(id=>bank.has(id))).slice(0,15);
+ if(mode==="practice")return shuffle(lessons[i][skill]).slice(0,8).map(q=>q.id);
+ return shuffle(skills.flatMap(k=>{
+  const current=shuffle(lessons[i][k]);
+  return i?[...current.slice(0,4),shuffle(lessons.slice(0,i).flatMap(l=>l[k]))[0]]:current.slice(0,5);
+ })).map(q=>q.id);
+}
+function begin(mode,i,skill){
+ const ids=buildIds(mode,i,skill);if(!ids.length)return;
+ state.session={mode,level:i,skill,ids,index:0,answers:[],draft:"",picked:[],tiles:[],checked:false};
+ prepare();save();location.hash="session";
+}
+function prepare(){
+ const s=state.session,q=bank.get(s.ids[s.index]);
+ s.draft="";s.picked=[];s.checked=false;s.tiles=q.tiles?shuffle(q.tiles):[];
+}
+const solution=q=>q.skill==="vocab"?q.kana+(q.kanji?` (${q.kanji})`:""):q.answers.map(a=>a==="∅"?"no particle":a.replaceAll(" ","")).join(" / ");
+function correct(q,val){return q.answers.some(a=>normal(a)===normal(val))}
+function reviewNote(q,val,ok){return `<div class="feedback ${ok?"":"wrong"}"><strong>${ok?"Correct":"Review this answer"}</strong>${ok?"":`<p>Your answer · ${escapeHtml(val)||"Skipped"}</p>`}<p>Answer · <b>${solution(q)}</b></p><p>${q.why}</p></div>`}
+function sessionPage(){
+ const s=state.session;if(!s)return `<div class="panel"><h2>No active session</h2>${link("desk","Study desk","textlink")}</div>`;
+ const q=bank.get(s.ids[s.index]),checked=s.checked,selected=q.skill==="sentences"?s.picked.map(n=>s.tiles[n]).join(""):s.draft;
+ const button=(a,kind,n,sel=false)=>`<button type="button" class="chip${sel?" selected":""}" data-${kind}="${n}" ${checked?"disabled":""} ${kind==="value"?`aria-pressed="${sel}"`:""}>${a}</button>`;
+ let input="";
+ if(q.skill==="particles"){
+  input=`<p class="prompt jp" lang="ja">${q.prompt}</p><div class="choices">${["は","が","を","に","へ","で","と","も","の","か","から","∅"].map(a=>button(a==="∅"?"No particle":a,"value",a,s.draft===a)).join("")}</div>`;
+ }else if(q.skill==="sentences"){
+  input=`<div class="tilebox" aria-label="Your sentence">${s.picked.length?s.picked.map((n,j)=>button(s.tiles[n],"remove",j)).join(""):'<span class="muted">Your sentence appears here</span>'}</div><div class="choices" aria-label="Available tiles">${s.tiles.map((a,n)=>s.picked.includes(n)?"":button(a,"add",n)).join("")}</div>`;
+ }else{
+  input=`<label>Japanese word <span class="muted">· kana, kanji, or romaji</span><input class="field" id="word" autocomplete="off" autocapitalize="none" spellcheck="false" value="${escapeHtml(s.draft)}" ${checked?"disabled":""}></label>`;
+ }
+ return `<div class="study">${back("desk","Study desk")}<div class="between"><h2>${s.mode==="test"?"Lesson test":s.mode==="review"?"Mistake review":names[q.skill]+" practice"}</h2><span class="sub">Lesson ${num(q.level)}</span></div>
+ <section class="panel quiz"><div class="row"><span class="eyebrow">${names[q.skill]}</span><span class="sub">Question ${s.index+1} of ${s.ids.length}</span></div><div class="track"><i style="width:${(s.index+1)/s.ids.length*100}%"></i></div>
+ <h2>${q.skill==="vocab"?"What’s the Japanese word?":q.skill==="particles"?"Fill in the particle":"Build the sentence"}</h2><p class="${q.skill==="vocab"?"prompt":""}">${q.cue}</p>${input}
+ ${checked?reviewNote(q,selected,correct(q,selected)):""}<div class="actions">${checked?`<button class="btn" id="next">${s.index+1===s.ids.length?"See results":"Next question"}</button>`:`<button id="submit" class="btn" ${selected.trim()?"":"disabled"}>${s.mode==="test"?"Submit answer":"Check answer"}</button><button id="skip" class="btn ghost">${s.mode==="test"?"Skip question":"Show answer"}</button>`}</div></section></div>`;
+}
+function submit(skip=false){
+ const s=state.session;if(s.checked)return;
+ const q=bank.get(s.ids[s.index]);
+ if(skip){s.draft="";s.picked=[]}
+ const val=q.skill==="sentences"?s.picked.map(n=>s.tiles[n]).join(""):s.draft.trim();
+ if(!skip&&!val)return;
+ s.answers.push({id:q.id,val,ok:!skip&&correct(q,val)});
+ if(s.mode==="test"){advance();return}
+ s.checked=true;save();render();
+}
+function advance(){
+ const s=state.session;
+ if(s.index+1<s.ids.length){s.index++;prepare();save();render();return}
+ for(const a of s.answers){
+  if(a.ok)state.missed=state.missed.filter(id=>id!==a.id);
+  else if(!state.missed.includes(a.id))state.missed.push(a.id);
+ }
+ const total=s.answers.filter(a=>a.ok).length;
+ const passed=s.mode==="test"&&total>=12&&skills.every(k=>s.answers.filter(a=>bank.get(a.id).skill===k&&a.ok).length>=3);
+ if(s.mode==="test"){
+  const last=state.tests[s.level]||{best:0,attempts:0,passed:false};
+  state.tests[s.level]={best:Math.max(last.best,total),passed:passed||last.passed,attempts:last.attempts+1};
+ }
+ state.result={mode:s.mode,level:s.level,skill:s.skill,answers:s.answers,total,passed};state.session=null;save();location.hash="result";
+}
+function results(){
+ const r=state.result;if(!r)return review();
+ const missed=r.answers.filter(a=>!a.ok);
+ const headline=r.mode==="test"?(r.passed?"Lesson passed":"Keep practicing"):"Session complete";
+ return `<div class="study">${back("desk","Study desk")}<div class="panel"><div class="eyebrow">${r.mode==="test"?"Lesson "+num(r.level)+" test":r.mode==="review"?"Mistake review":"Lesson "+num(r.level)+" practice"}</div><h1 style="margin:10px 0">${headline}</h1><p><b>${r.total} of ${r.answers.length}</b> correct${r.mode==="test"?" · Pass at 12/15 with at least 3/5 per skill.":"."}</p>
+ <div class="scoregrid">${skills.map(k=>{const rows=r.answers.filter(a=>bank.get(a.id).skill===k);return rows.length?`<div>${names[k]}<strong>${rows.filter(a=>a.ok).length}/${rows.length}</strong></div>`:""}).join("")}</div>
+ ${missed.length?`<h3>Missed questions</h3>${missed.map(a=>{const q=bank.get(a.id);return `<article class="reviewitem"><p>${q.cue}</p>${q.prompt?`<p class="jp">${q.prompt}</p>`:""}${reviewNote(q,a.val,false)}</article>`}).join("")}`:"<p>You answered every question correctly.</p>"}
+ <div class="actions">${state.missed.length?link("review","Review mistakes"):""}${r.mode==="test"&&r.passed&&r.level<5?link("lesson/"+(r.level+1),"Next lesson"):link("lessons","Browse lessons","btn ghost")}${r.mode==="test"?link("test/"+r.level,"Retake test","btn ghost"):""}</div></div></div>`;
+}
+function review(){
+ return `<div class="eyebrow">Study record</div><div class="titleline"><h1>Your review</h1></div>${resume()}<div class="sectionhead"><h2>Mistake review</h2></div><div class="panel"><h3>${state.missed.length?state.missed.length+" question"+(state.missed.length===1?"":"s")+" to revisit":"No missed questions yet"}</h3><p class="intro">${state.missed.length?"Try your missed questions again. A correct answer in a completed session clears that item.":"Finish a practice session or lesson test. Questions you miss will appear here."}</p>${state.missed.length?(state.session?'<p class="alert">Starting review replaces your unfinished session.</p>':'')+'<button class="btn" id="review-start">Practice mistakes</button>':link("desk","Go to study desk","btn ghost")}</div><div class="sectionhead"><h2>Test record</h2>${progress()}</div><div class="lessonlist">${lessons.map((l,i)=>`<a class="lessonrow" href="#test/${i}"><span class="number">${num(i)}</span><strong>${l.title}</strong><span class="sub">${state.tests[i]?state.tests[i].attempts+" attempt(s)":"No attempts"}</span><span class="status">${state.tests[i]?(done(i)?"Passed":"Best")+" · "+state.tests[i].best+"/15":"Take test"}</span></a>`).join("")}</div>`;
+}
+function render(){
+ const [page,level,skill]=location.hash.slice(1).split("/");
+ const i=Number(level);
+ const valid=Number.isInteger(i)&&i>=0&&i<6;
+ document.querySelectorAll("nav a").forEach(a=>{const active=a.hash==="#"+(["review","result"].includes(page)?"review":["lesson","lessons","test","practice"].includes(page)?"lessons":"desk");a.classList.toggle("active",active);if(active)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+ document.querySelector("#count").textContent=state.missed.length||"";
+ if(page==="lessons")main.innerHTML=`<div class="eyebrow">Genki I &nbsp;/&nbsp; N5 foundation</div><div class="titleline"><h1>Your lesson path</h1>${progress()}</div><p class="intro">Study in order or open any lesson to practice a particular skill.</p>${rows()}`;
+ else if(page==="lesson"&&valid)main.innerHTML=lessonPage(i);
+ else if((page==="test"||page==="practice"&&skills.includes(skill))&&valid){main.innerHTML=startPage(i,page,skill);document.querySelector("#begin").onclick=()=>begin(page,i,skill)}
+ else if(page==="review"){main.innerHTML=review();const b=document.querySelector("#review-start");if(b)b.onclick=()=>begin("review",0,null)}
+ else if(page==="result")main.innerHTML=results();
+ else if(page==="session"){main.innerHTML=sessionPage();bindSession()}
+ else main.innerHTML=desk();
+}
+function bindSession(){
+ const s=state.session;if(!s)return;
+ main.querySelectorAll("[data-value],[data-add],[data-remove]").forEach(b=>b.onclick=()=>{
+  if(s.checked)return;
+  if(b.dataset.value!==undefined)s.draft=b.dataset.value;
+  else if(b.dataset.add!==undefined)s.picked.push(Number(b.dataset.add));
+  else s.picked.splice(Number(b.dataset.remove),1);
+  save();render();
+ });
+ const field=document.querySelector("#word");
+ if(field){
+  field.oninput=()=>{s.draft=field.value;document.querySelector("#submit").disabled=!s.draft.trim();save()};
+  field.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing&&e.keyCode!==229&&field.value.trim())submit()};
+ }
+ const button=(id,fn)=>{const b=document.getElementById(id);if(b)b.onclick=fn};
+ button("submit",()=>submit());button("skip",()=>submit(true));button("next",advance);
+}
+window.addEventListener("hashchange",()=>{render();window.scrollTo(0,0);main.focus({preventScroll:true})});
+render();
