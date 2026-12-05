@@ -2,7 +2,7 @@
 
 Kotoba is a Japanese study desk for an N5 learner working toward N4. It follows the first six lessons of Genki I with original grammar notes, particle drills, sentence-building exercises, and vocabulary recall.
 
-Each lesson test has 15 questions. Passing takes 12 correct answers overall and at least three of five in each skill. Later tests include material from earlier lessons. Progress is saved in the current browser for the site's origin.
+Each lesson test has 15 questions. Passing takes 12 correct answers overall and at least three of five in each skill. Later tests include material from earlier lessons. The browser saves unfinished sessions, practice counts and best scores per skill, test attempts, and mistakes in local storage. On any lesson page, use **Retake test** for a new attempt or **Clear this level** to reset that lesson. Each site address has its own browser-local progress.
 
 ## Run locally
 
