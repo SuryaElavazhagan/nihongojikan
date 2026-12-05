@@ -1,0 +1,17 @@
+# Nihongojikan
+
+Kotoba is a Japanese study desk for an N5 learner working toward N4. It follows the first six lessons of Genki I with original grammar notes, particle drills, sentence-building exercises, and vocabulary recall.
+
+Each lesson test has 15 questions. Passing takes 12 correct answers overall and at least three of five in each skill. Later tests include material from earlier lessons. Progress is saved in the current browser for the site's origin.
+
+## Run locally
+
+From the repository root, run `python3 -m http.server 8766 --bind 0.0.0.0 --directory dist`. Open port 8766 at the host's LAN or Tailscale address.
+
+## GitHub Pages
+
+The `gh-pages` branch contains the contents of `dist/` at its root. To publish an update, commit the changes on `main`, push that branch, then run `git subtree push --prefix dist origin gh-pages`. Set GitHub Pages to deploy from the root of `gh-pages`.
+
+## Credits
+
+The course sequence follows [Genki I](https://genki3.japantimes.co.jp/en/intro/). The dashboard features Katsushika Hokusai’s public-domain print [The Great Wave off Kanagawa](https://commons.wikimedia.org/wiki/File:The_Great_Wave_off_Kanagawa.jpg).
