@@ -27,7 +27,7 @@ for(const [i,lesson] of lessons.entries()){
  }
 }
 const storeKey="kotoba-study-v1";
-let state={tests:{},missed:[],session:null,result:null};
+let state={tests:{},practice:{},missed:[],session:null,result:null};
 try{const saved=JSON.parse(localStorage.getItem(storeKey));if(saved)Object.assign(state,saved)}catch{}
 function save(){try{localStorage.setItem(storeKey,JSON.stringify(state))}catch{document.querySelector("#save-warning")?.remove();document.body.insertAdjacentHTML("beforeend",'<p id="save-warning" role="status">Browser storage is unavailable. Progress lasts for this visit.</p>')}}
 const num=i=>String(i+1).padStart(2,"0");
@@ -47,12 +47,53 @@ function desk(){
  ${state.session?'<div style="margin-top:16px">'+resume()+'</div>':""}<div class="sectionhead"><h2>Practice studio</h2><span class="sub">Lesson ${num(i)}</span></div>${cards(i)}
  <div class="sectionhead"><h2>Your lesson path</h2>${progress()}</div>${rows()}`;
 }
+function lessonProgress(i){
+ const record=state.tests[i];
+ const misses=state.missed.filter(id=>bank.get(id)?.level===i).length;
+ const session=state.session;
+ const active=session && session.mode!=="review" && session.level===i;
+ const perSkill=state.practice[i]||{};
+ const summary=skills.map(k=>{
+  const p=perSkill[k];
+  return `<div><b>${names[k]}</b><span>${p?`Best ${p.best}/8 · ${p.sessions} completed`:"No completed practice"}</span></div>`;
+ }).join("");
+ return `<section class="panel testbox"><div class="between"><h3>Your lesson progress</h3><span class="sub">Saved in this browser</span></div>
+ <div class="practice-stats">${summary}</div>
+ <p>${record?`<strong>${record.passed?"Passed":"In progress"}</strong> · Best test score ${record.best}/15 · ${record.attempts} attempt(s)`:"Lesson test · No completed attempts"} · ${misses} to review</p>
+ ${active?`<p>Unfinished ${session.mode} · Question ${session.index+1} of ${session.ids.length}</p>`:""}
+ <div class="actions">${active?link("session","Resume session"):""}${link("test/"+i,record?"Retake test":"Take lesson test")}<button class="btn ghost" id="clear-level">Clear this level</button></div><span id="clear-message" role="status"></span></section>`;
+}
+function clearLevel(i){
+ if(!window.confirm(`Clear Lesson ${num(i)} — ${lessons[i].title}? This erases its saved scores, practice progress, mistakes, and unfinished lesson session in this browser.`))return;
+ const keep=id=>bank.get(id)?.level!==i;
+ delete state.tests[i];
+ delete state.practice[i];
+ state.missed=state.missed.filter(keep);
+ const session=state.session;
+ if(session?.mode==="review"){
+  const current=session.ids[session.index];
+  const index=session.ids.slice(0,session.index).filter(keep).length;
+  session.ids=session.ids.filter(keep);
+  session.answers=session.answers.filter(a=>keep(a.id));
+  session.index=index;
+  if(index>=session.ids.length)state.session=null;
+  else if(!keep(current))prepare();
+ }else if(session?.level===i)state.session=null;
+ const result=state.result;
+ if(result?.mode==="review"){
+  result.answers=result.answers.filter(a=>keep(a.id));
+  result.total=result.answers.filter(a=>a.ok).length;
+  if(!result.answers.length)state.result=null;
+ }else if(result?.level===i)state.result=null;
+ save();render();
+ document.querySelector("#clear-message").textContent=`Lesson ${num(i)} progress cleared.`;
+}
 function lessonPage(i){
  const l=lessons[i];
  return `${back("lessons","All lessons")}<div class="eyebrow">Genki I &nbsp;/&nbsp; Lesson ${num(i)}</div><div class="titleline"><h1>${l.title}</h1><span class="sub" lang="ja">${l.jp}</span></div><p class="intro">${l.focus}</p>
  <div class="sectionhead"><h2>Grammar notes</h2></div><div class="notes">${l.notes.map(([name,rule,example,gloss])=>`<article class="panel"><h3>${name}</h3><p>${rule}</p><div class="jp" lang="ja">${example}</div><small>${gloss}</small></article>`).join("")}</div>
  <details class="panel"><summary>Vocabulary list · ${l.vocab.length} words</summary><div class="vwords">${l.vocab.map(q=>`<div><b class="jp" lang="ja">${q.kanji||q.kana}</b><span>${q.kana} · ${q.romaji}</span>${q.cue}</div>`).join("")}</div></details><div class="sectionhead"><h2>Practice studio</h2></div>${cards(i)}
- <section class="panel testbox"><h3>Lesson ${num(i)} test</h3><p>15 questions across all three skills${i?", including earlier lessons":""}.</p><div class="actions">${link("test/"+i,"Take lesson test")}</div></section>`;
+ ${lessonProgress(i)}`;
 }
 function startPage(i,mode,skill){
  const l=lessons[i],isTest=mode==="test";
@@ -118,6 +159,11 @@ function advance(){
  }
  const total=s.answers.filter(a=>a.ok).length;
  const passed=s.mode==="test"&&total>=12&&skills.every(k=>s.answers.filter(a=>bank.get(a.id).skill===k&&a.ok).length>=3);
+ if(s.mode==="practice"){
+  const record=state.practice[s.level]??={};
+  const previous=record[s.skill]||{best:0,sessions:0};
+  record[s.skill]={best:Math.max(previous.best,total),sessions:previous.sessions+1};
+ }
  if(s.mode==="test"){
   const last=state.tests[s.level]||{best:0,attempts:0,passed:false};
   state.tests[s.level]={best:Math.max(last.best,total),passed:passed||last.passed,attempts:last.attempts+1};
@@ -143,7 +189,7 @@ function render(){
  document.querySelectorAll("nav a").forEach(a=>{const active=a.hash==="#"+(["review","result"].includes(page)?"review":["lesson","lessons","test","practice"].includes(page)?"lessons":"desk");a.classList.toggle("active",active);if(active)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
  document.querySelector("#count").textContent=state.missed.length||"";
  if(page==="lessons")main.innerHTML=`<div class="eyebrow">Genki I &nbsp;/&nbsp; N5 foundation</div><div class="titleline"><h1>Your lesson path</h1>${progress()}</div><p class="intro">Study in order or open any lesson to practice a particular skill.</p>${rows()}`;
- else if(page==="lesson"&&valid)main.innerHTML=lessonPage(i);
+ else if(page==="lesson"&&valid){main.innerHTML=lessonPage(i);document.querySelector("#clear-level").onclick=()=>clearLevel(i)}
  else if((page==="test"||page==="practice"&&skills.includes(skill))&&valid){main.innerHTML=startPage(i,page,skill);document.querySelector("#begin").onclick=()=>begin(page,i,skill)}
  else if(page==="review"){main.innerHTML=review();const b=document.querySelector("#review-start");if(b)b.onclick=()=>begin("review",0,null)}
  else if(page==="result")main.innerHTML=results();
@@ -167,5 +213,9 @@ function bindSession(){
  const button=(id,fn)=>{const b=document.getElementById(id);if(b)b.onclick=fn};
  button("submit",()=>submit());button("skip",()=>submit(true));button("next",advance);
 }
+window.addEventListener("storage",event=>{
+ if(event.key!==storeKey||!event.newValue)return;
+ try{const saved=JSON.parse(event.newValue);state={tests:{},practice:{},missed:[],session:null,result:null,...saved};render()}catch{}
+});
 window.addEventListener("hashchange",()=>{render();window.scrollTo(0,0);main.focus({preventScroll:true})});
 render();
