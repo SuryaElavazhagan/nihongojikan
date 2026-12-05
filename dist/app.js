@@ -37,14 +37,31 @@ const passCount=()=>lessons.filter((l,i)=>done(i)).length;
 const link=(href,label,cls="btn")=>`<a class="${cls}" href="#${href}">${label}</a>`;
 const back=(href,label)=>link(href,label,"back");
 const resume=()=>state.session?`<div class="panel between"><span><strong>Session in progress</strong> · ${state.session.mode==="test"?"Lesson test":state.session.mode==="review"?"Mistake review":"Practice"} · ${state.session.index+1} of ${state.session.ids.length}</span>${link("session","Resume")}</div>`:"";
-function cards(i){return `<div class="cards">${skills.map(k=>`<a href="#practice/${i}/${k}" class="mode ${k}" data-glyph="${glyphs[k]}"><span class="ico">${icon(k)}</span><h3>${names[k]}</h3><p>${taglines[k]}</p><span class="launch">Practice ${k==="sentences"?"sentences":k==="vocab"?"vocabulary":"particles"}</span></a>`).join("")}</div>`}
+function studio(i){
+ const records=state.practice[i]||{};
+ const completed=skills.filter(skill=>records[skill]?.sessions>0).length;
+ const cards=skills.map(skill=>{
+  const record=records[skill];
+  const session=state.session;
+  const active=session?.mode==="practice" && session.level===i && session.skill===skill;
+  const finished=record?.sessions>0;
+  const status=finished?"✓ Completed":active?"In progress":"Not started";
+  const action=active?(session.checked&&session.index===session.ids.length-1?"View final answer":"Resume practice"):finished?"Practice again":"Start practice";
+  const href=active?"session":`practice/${i}/${skill}`;
+  return `<a href="#${href}" class="mode ${skill}" data-glyph="${glyphs[skill]}">
+   <span class="ico">${icon(skill)}</span><h3>${names[skill]}</h3><p>${taglines[skill]}</p>
+   <span class="practice-status${finished?" complete":""}">${status}${finished?` · Best ${record.best}/8`:""}</span>
+   <span class="launch">${action}</span></a>`;
+ }).join("");
+ return `<div class="sectionhead"><h2>Practice studio</h2><span class="sub">Lesson ${num(i)} · ${completed}/3 complete</span></div><div class="cards">${cards}</div>`;
+}
 function rows(){return `<div class="lessonlist">${lessons.map((l,i)=>`<a class="lessonrow ${i===nextLevel()&&!done(i)?"current":""}" href="#lesson/${i}"><span class="number">${num(i)}</span><div><strong>${l.title}</strong><small lang="ja">${l.jp}</small></div><span class="sub">${l.topics}</span><span class="status ${i===nextLevel()?"current":""}">${done(i)?"✓ Passed":state.tests[i]?"Retry test":i===nextLevel()?"Current lesson":"View lesson"}</span></a>`).join("")}</div>`}
 function progress(){return `<div class="pathprogress"><span>${passCount()} of 6 passed</span><span class="track"><i style="width:${passCount()/6*100}%"></i></span></div>`}
 function desk(){
  const i=nextLevel(),l=lessons[i],all=passCount()===6;
  return `<span class="eyebrow">Genki I &nbsp;/&nbsp; Lessons 01–06</span><div class="titleline"><h1>Your study desk</h1><span class="goal">Study goal &nbsp;·&nbsp; <strong>JLPT N4</strong></span></div>
  <section class="hero"><div class="hero-copy"><span class="eyebrow">${all?"Revisit":"Current lesson"} &nbsp;/&nbsp; ${num(i)}</span><h2>${l.title}</h2><p>${l.focus}</p><div class="actions">${link("lesson/"+i,icon("vocab")+" Study lesson","btn light")}${link("test/"+i,"Take lesson test","btn ghost")}</div></div><div class="art" role="img" aria-label="The Great Wave off Kanagawa, a woodblock print by Katsushika Hokusai"></div></section>
- ${state.session?'<div style="margin-top:16px">'+resume()+'</div>':""}<div class="sectionhead"><h2>Practice studio</h2><span class="sub">Lesson ${num(i)}</span></div>${cards(i)}
+ ${state.session?'<div style="margin-top:16px">'+resume()+'</div>':""}${studio(i)}
  <div class="sectionhead"><h2>Your lesson path</h2>${progress()}</div>${rows()}`;
 }
 function lessonProgress(i){
@@ -92,7 +109,7 @@ function lessonPage(i){
  const l=lessons[i];
  return `${back("lessons","All lessons")}<div class="eyebrow">Genki I &nbsp;/&nbsp; Lesson ${num(i)}</div><div class="titleline"><h1>${l.title}</h1><span class="sub" lang="ja">${l.jp}</span></div><p class="intro">${l.focus}</p>
  <div class="sectionhead"><h2>Grammar notes</h2></div><div class="notes">${l.notes.map(([name,rule,example,gloss])=>`<article class="panel"><h3>${name}</h3><p>${rule}</p><div class="jp" lang="ja">${example}</div><small>${gloss}</small></article>`).join("")}</div>
- <details class="panel"><summary>Vocabulary list · ${l.vocab.length} words</summary><div class="vwords">${l.vocab.map(q=>`<div><b class="jp" lang="ja">${q.kanji||q.kana}</b><span>${q.kana} · ${q.romaji}</span>${q.cue}</div>`).join("")}</div></details><div class="sectionhead"><h2>Practice studio</h2></div>${cards(i)}
+ <details class="panel"><summary>Vocabulary list · ${l.vocab.length} words</summary><div class="vwords">${l.vocab.map(q=>`<div><b class="jp" lang="ja">${q.kanji||q.kana}</b><span>${q.kana} · ${q.romaji}</span>${q.cue}</div>`).join("")}</div></details>${studio(i)}
  ${lessonProgress(i)}`;
 }
 function startPage(i,mode,skill){
@@ -148,22 +165,32 @@ function submit(skip=false){
  if(!skip&&!val)return;
  s.answers.push({id:q.id,val,ok:!skip&&correct(q,val)});
  if(s.mode==="test"){advance();return}
- s.checked=true;save();render();
+ s.checked=true;
+ if(s.mode==="practice" && s.answers.length===s.ids.length)recordPractice(s);
+ save();render();
 }
-function advance(){
- const s=state.session;
- if(s.index+1<s.ids.length){s.index++;prepare();save();render();return}
+function updateMisses(s){
  for(const a of s.answers){
   if(a.ok)state.missed=state.missed.filter(id=>id!==a.id);
   else if(!state.missed.includes(a.id))state.missed.push(a.id);
  }
+}
+function recordPractice(s){
+ if(s.recorded)return;
+ const record=state.practice[s.level]??={};
+ const previous=record[s.skill]||{best:0,sessions:0};
+ const total=s.answers.filter(a=>a.ok).length;
+ record[s.skill]={best:Math.max(previous.best,total),sessions:previous.sessions+1};
+ updateMisses(s);
+ s.recorded=true;
+}
+function advance(){
+ const s=state.session;
+ if(s.index+1<s.ids.length){s.index++;prepare();save();render();return}
+ if(s.mode==="practice")recordPractice(s);
+ else updateMisses(s);
  const total=s.answers.filter(a=>a.ok).length;
  const passed=s.mode==="test"&&total>=12&&skills.every(k=>s.answers.filter(a=>bank.get(a.id).skill===k&&a.ok).length>=3);
- if(s.mode==="practice"){
-  const record=state.practice[s.level]??={};
-  const previous=record[s.skill]||{best:0,sessions:0};
-  record[s.skill]={best:Math.max(previous.best,total),sessions:previous.sessions+1};
- }
  if(s.mode==="test"){
   const last=state.tests[s.level]||{best:0,attempts:0,passed:false};
   state.tests[s.level]={best:Math.max(last.best,total),passed:passed||last.passed,attempts:last.attempts+1};
@@ -212,6 +239,18 @@ function bindSession(){
  }
  const button=(id,fn)=>{const b=document.getElementById(id);if(b)b.onclick=fn};
  button("submit",()=>submit());button("skip",()=>submit(true));button("next",advance);
+}
+// Recover the last practice result from saves made before per-skill tracking.
+const prior=state.result;
+if(prior?.mode==="practice" && !state.practice[prior.level]?.[prior.skill]){
+ const record=state.practice[prior.level]??={};
+ record[prior.skill]={best:prior.total,sessions:1};
+ save();
+}
+const pending=state.session;
+if(pending?.mode==="practice" && pending.checked && pending.answers.length===pending.ids.length && !pending.recorded){
+ recordPractice(pending);
+ save();
 }
 window.addEventListener("storage",event=>{
  if(event.key!==storeKey||!event.newValue)return;
