@@ -27,40 +27,65 @@ for(const [i,lesson] of lessons.entries()){
  }
 }
 const storeKey="kotoba-study-v1";
-let state={tests:{},practice:{},missed:[],session:null,result:null};
+const emptyState=()=>({currentLesson:null,marked:{},tests:{},practice:{},missed:[],session:null,result:null});
+let state=emptyState();
 try{const saved=JSON.parse(localStorage.getItem(storeKey));if(saved)Object.assign(state,saved)}catch{}
 function save(){try{localStorage.setItem(storeKey,JSON.stringify(state))}catch{document.querySelector("#save-warning")?.remove();document.body.insertAdjacentHTML("beforeend",'<p id="save-warning" role="status">Browser storage is unavailable. Progress lasts for this visit.</p>')}}
 const num=i=>String(i+1).padStart(2,"0");
 const done=i=>Boolean(state.tests[i]?.passed);
-const nextLevel=()=>Math.max(0,lessons.findIndex((l,i)=>!done(i)));
+const activities={notes:"Grammar notes",words:"Vocabulary list",...names};
+function currentLesson(){
+ const recent=[state.currentLesson,...[state.session,state.result].filter(s=>s && s.mode!=="review").map(s=>s.level)];
+ const known=recent.find(i=>Number.isInteger(i) && i>=0 && i<lessons.length);
+ if(known!==undefined)return known;
+ const next=lessons.findIndex((_,i)=>!done(i));
+ return next<0?lessons.length-1:next;
+}
+const recorded=(i,key)=>Boolean(state.practice[i]?.[key]?.sessions);
+const complete=(i,key)=>recorded(i,key)||Boolean(state.marked[i]?.[key]);
+const completedCount=(i,keys)=>keys.filter(k=>complete(i,k)).length;
 const passCount=()=>lessons.filter((l,i)=>done(i)).length;
 const link=(href,label,cls="btn")=>`<a class="${cls}" href="#${href}">${label}</a>`;
 const back=(href,label)=>link(href,label,"back");
-const resume=()=>state.session?`<div class="panel between"><span><strong>Session in progress</strong> · ${state.session.mode==="test"?"Lesson test":state.session.mode==="review"?"Mistake review":"Practice"} · ${state.session.index+1} of ${state.session.ids.length}</span>${link("session","Resume")}</div>`:"";
+const resume=()=>state.session?`<div class="panel between"><span><strong>Session in progress</strong> · ${state.session.mode==="test"?"Lesson test":state.session.mode==="review"?"Mistake review":"Practice"} ${state.session.mode==="review"?"":"· Lesson "+num(state.session.level)} · ${state.session.index+1} of ${state.session.ids.length}</span>${link("session","Resume")}</div>`:"";
 function studio(i){
  const records=state.practice[i]||{};
- const completed=skills.filter(skill=>records[skill]?.sessions>0).length;
+ const completed=completedCount(i,skills);
  const cards=skills.map(skill=>{
   const record=records[skill];
   const session=state.session;
   const active=session?.mode==="practice" && session.level===i && session.skill===skill;
-  const finished=record?.sessions>0;
-  const status=finished?"✓ Completed":active?"In progress":"Not started";
+  const finished=complete(i,skill);
+  const status=record?.sessions?"✓ Completed":finished?"✓ Marked complete":active?"In progress":"Not started";
   const action=active?(session.checked&&session.index===session.ids.length-1?"View final answer":"Resume practice"):finished?"Practice again":"Start practice";
   const href=active?"session":`practice/${i}/${skill}`;
   return `<a href="#${href}" class="mode ${skill}" data-glyph="${glyphs[skill]}">
    <span class="ico">${icon(skill)}</span><h3>${names[skill]}</h3><p>${taglines[skill]}</p>
-   <span class="practice-status${finished?" complete":""}">${status}${finished?` · Best ${record.best}/8`:""}</span>
+   <span class="practice-status${finished?" complete":""}">${status}${record?.sessions?` · Best ${record.best}/8`:""}</span>
    <span class="launch">${action}</span></a>`;
  }).join("");
  return `<div class="sectionhead"><h2>Practice studio</h2><span class="sub">Lesson ${num(i)} · ${completed}/3 complete</span></div><div class="cards">${cards}</div>`;
 }
-function rows(){return `<div class="lessonlist">${lessons.map((l,i)=>`<a class="lessonrow ${i===nextLevel()&&!done(i)?"current":""}" href="#lesson/${i}"><span class="number">${num(i)}</span><div><strong>${l.title}</strong><small lang="ja">${l.jp}</small></div><span class="sub">${l.topics}</span><span class="status ${i===nextLevel()?"current":""}">${done(i)?"✓ Passed":state.tests[i]?"Retry test":i===nextLevel()?"Current lesson":"View lesson"}</span></a>`).join("")}</div>`}
-function progress(){return `<div class="pathprogress"><span>${passCount()} of 6 passed</span><span class="track"><i style="width:${passCount()/6*100}%"></i></span></div>`}
+function rows(){
+ const selected=currentLesson();
+ return `<div class="lessonlist">${lessons.map((lesson,i)=>{
+  const test=done(i)?"Test passed":state.session?.mode==="test" && state.session.level===i?"Test in progress":state.tests[i]?"Test attempted":"Test not taken";
+  return `<a class="lessonrow ${i===selected?"current":""}" href="#lesson/${i}"><span class="number">${num(i)}</span><div><strong>${lesson.title}</strong><small lang="ja">${lesson.jp}</small></div><span class="sub">${lesson.topics}</span><span class="status">${i===selected?'<b class="current-label">Current lesson</b>':""}${completedCount(i,Object.keys(activities))}/5 activities · ${test}</span></a>`;
+ }).join("")}</div>`;
+}
+function checklist(i){
+ const items=Object.entries(activities).map(([key,label])=>{
+  const earned=recorded(i,key);
+  const checked=complete(i,key);
+  return `<label><input type="checkbox" data-activity="${key}" ${checked?"checked":""} ${earned?"disabled":""}><span>${label}<small>${earned?"Completed in practice":checked?"Marked complete":"Mark complete"}</small></span></label>`;
+ }).join("");
+ return `<section class="panel lesson-checklist"><div class="between"><h2>Lesson checklist</h2><span class="sub">${completedCount(i,Object.keys(activities))}/5 activities complete</span></div><p>Practice sessions check themselves off. Tick any activity you’ve already finished.</p><div class="activity-list">${items}</div><p>${done(i)?"✓ Lesson test passed":state.tests[i]?"Lesson test attempted":"Lesson test not yet passed"} · ${link("test/"+i,state.tests[i]?"Retake test":"Take lesson test","textlink")}</p></section>`;
+}
+function progress(){return `<div class="pathprogress"><span>${passCount()} of 6 tests passed</span><span class="track"><i style="width:${passCount()/6*100}%"></i></span></div>`}
 function desk(){
- const i=nextLevel(),l=lessons[i],all=passCount()===6;
+ const i=currentLesson(),l=lessons[i];
  return `<span class="eyebrow">Genki I &nbsp;/&nbsp; Lessons 01–06</span><div class="titleline"><h1>Your study desk</h1><span class="goal">Study goal &nbsp;·&nbsp; <strong>JLPT N4</strong></span></div>
- <section class="hero"><div class="hero-copy"><span class="eyebrow">${all?"Revisit":"Current lesson"} &nbsp;/&nbsp; ${num(i)}</span><h2>${l.title}</h2><p>${l.focus}</p><div class="actions">${link("lesson/"+i,icon("vocab")+" Study lesson","btn light")}${link("test/"+i,"Take lesson test","btn ghost")}</div></div><div class="art" role="img" aria-label="The Great Wave off Kanagawa, a woodblock print by Katsushika Hokusai"></div></section>
+ <section class="hero"><div class="hero-copy"><span class="eyebrow">Current lesson &nbsp;/&nbsp; ${num(i)}</span><h2>${l.title}</h2><p>${l.focus}</p><div class="actions">${link("lesson/"+i,icon("vocab")+" Study lesson","btn light")}${link("test/"+i,"Take lesson test","btn ghost")}</div></div><div class="art" role="img" aria-label="The Great Wave off Kanagawa, a woodblock print by Katsushika Hokusai"></div></section>
  ${state.session?'<div style="margin-top:16px">'+resume()+'</div>':""}${studio(i)}
  <div class="sectionhead"><h2>Your lesson path</h2>${progress()}</div>${rows()}`;
 }
@@ -72,7 +97,7 @@ function lessonProgress(i){
  const perSkill=state.practice[i]||{};
  const summary=skills.map(k=>{
   const p=perSkill[k];
-  return `<div><b>${names[k]}</b><span>${p?`Best ${p.best}/8 · ${p.sessions} completed`:"No completed practice"}</span></div>`;
+  return `<div><b>${names[k]}</b><span>${p?`Best ${p.best}/8 · ${p.sessions} completed`:complete(i,k)?"Marked complete":"No completed practice"}</span></div>`;
  }).join("");
  return `<section class="panel testbox"><div class="between"><h3>Your lesson progress</h3><span class="sub">Saved in this browser</span></div>
  <div class="practice-stats">${summary}</div>
@@ -85,6 +110,7 @@ function clearLevel(i){
  const keep=id=>bank.get(id)?.level!==i;
  delete state.tests[i];
  delete state.practice[i];
+ delete state.marked[i];
  state.missed=state.missed.filter(keep);
  const session=state.session;
  if(session?.mode==="review"){
@@ -108,7 +134,7 @@ function clearLevel(i){
 function lessonPage(i){
  const l=lessons[i];
  return `${back("lessons","All lessons")}<div class="eyebrow">Genki I &nbsp;/&nbsp; Lesson ${num(i)}</div><div class="titleline"><h1>${l.title}</h1><span class="sub" lang="ja">${l.jp}</span></div><p class="intro">${l.focus}</p>
- <div class="sectionhead"><h2>Grammar notes</h2></div><div class="notes">${l.notes.map(([name,rule,example,gloss])=>`<article class="panel"><h3>${name}</h3><p>${rule}</p><div class="jp" lang="ja">${example}</div><small>${gloss}</small></article>`).join("")}</div>
+ ${checklist(i)}<div class="sectionhead"><h2>Grammar notes</h2></div><div class="notes">${l.notes.map(([name,rule,example,gloss])=>`<article class="panel"><h3>${name}</h3><p>${rule}</p><div class="jp" lang="ja">${example}</div><small>${gloss}</small></article>`).join("")}</div>
  <details class="panel"><summary>Vocabulary list · ${l.vocab.length} words</summary><div class="vwords">${l.vocab.map(q=>`<div><b class="jp" lang="ja">${q.kanji||q.kana}</b><span>${q.kana} · ${q.romaji}</span>${q.cue}</div>`).join("")}</div></details>${studio(i)}
  ${lessonProgress(i)}`;
 }
@@ -216,7 +242,13 @@ function render(){
  document.querySelectorAll("nav a").forEach(a=>{const active=a.hash==="#"+(["review","result"].includes(page)?"review":["lesson","lessons","test","practice"].includes(page)?"lessons":"desk");a.classList.toggle("active",active);if(active)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
  document.querySelector("#count").textContent=state.missed.length||"";
  if(page==="lessons")main.innerHTML=`<div class="eyebrow">Genki I &nbsp;/&nbsp; N5 foundation</div><div class="titleline"><h1>Your lesson path</h1>${progress()}</div><p class="intro">Study in order or open any lesson to practice a particular skill.</p>${rows()}`;
- else if(page==="lesson"&&valid){main.innerHTML=lessonPage(i);document.querySelector("#clear-level").onclick=()=>clearLevel(i)}
+ else if(page==="lesson"&&valid){main.innerHTML=lessonPage(i);document.querySelector("#clear-level").onclick=()=>clearLevel(i);
+  main.querySelectorAll("[data-activity]").forEach(input=>input.onchange=()=>{
+   const key=input.dataset.activity;
+   (state.marked[i]??={})[key]=input.checked;
+   save();render();main.querySelector(`[data-activity="${key}"]`).focus();
+  });
+ }
  else if((page==="test"||page==="practice"&&skills.includes(skill))&&valid){main.innerHTML=startPage(i,page,skill);document.querySelector("#begin").onclick=()=>begin(page,i,skill)}
  else if(page==="review"){main.innerHTML=review();const b=document.querySelector("#review-start");if(b)b.onclick=()=>begin("review",0,null)}
  else if(page==="result")main.innerHTML=results();
@@ -254,7 +286,19 @@ if(pending?.mode==="practice" && pending.checked && pending.answers.length===pen
 }
 window.addEventListener("storage",event=>{
  if(event.key!==storeKey||!event.newValue)return;
- try{const saved=JSON.parse(event.newValue);state={tests:{},practice:{},missed:[],session:null,result:null,...saved};render()}catch{}
+ try{const saved=JSON.parse(event.newValue);state={...emptyState(),...saved};render()}catch{}
 });
-window.addEventListener("hashchange",()=>{render();window.scrollTo(0,0);main.focus({preventScroll:true})});
-render();
+function openPage(){
+ const [page,level,skill]=location.hash.slice(1).split("/");
+ let selected;
+ if(page==="lesson" || page==="test" || (page==="practice" && skills.includes(skill))){
+  if(/^\d+$/.test(level))selected=Number(level);
+ }else if(page==="session" && state.session?.mode!=="review")selected=state.session?.level;
+ if(Number.isInteger(selected) && selected>=0 && selected<lessons.length && selected!==state.currentLesson){
+  state.currentLesson=selected;
+  save();
+ }
+ render();
+}
+window.addEventListener("hashchange",()=>{openPage();window.scrollTo(0,0);main.focus({preventScroll:true})});
+openPage();
