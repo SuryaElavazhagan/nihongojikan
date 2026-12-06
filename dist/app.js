@@ -203,7 +203,7 @@ function vocabularyList(i,opened=false){
  <p class="intro">Genki I, third edition · Dialogue and Grammar vocabulary</p>
  <div class="between"><span>${vocabularyCoverage(i)}</span><a class="textlink" href="${deck}" target="_blank" rel="noopener">Publisher’s flashcards ↗</a></div>
  <div class="vwords">${words.map(q=>`<div><b class="jp" lang="ja">${q.kanji||q.kana}</b><span>${q.kana}${q.kana==="なに"&&q.kanji==="何"?" / なん":""} · ${q.romaji}</span>${q.cue}${seen.has(q.id)?'<small>✓ Practiced</small>':""}</div>`).join("")}</div>
- <div class="actions">${link("practice/"+i+"/vocab","Practice these words")}</div></details>`;
+ <div class="actions">${link("practice/"+i+"/vocab","Practice these words")}${link("flashcards","Get the Genki I deck","btn ghost")}</div></details>`;
 }
 function lessonPage(i){
  const l=lessons[i];
@@ -337,11 +337,44 @@ function results(){
 function review(){
  return `<div class="eyebrow">Study record</div><div class="titleline"><h1>Your review</h1></div>${resume()}<div class="sectionhead"><h2>Mistake review</h2></div><div class="panel"><h3>${state.missed.length?state.missed.length+" question"+(state.missed.length===1?"":"s")+" to revisit":"No missed questions yet"}</h3><p class="intro">${state.missed.length?"Try your missed questions again. A correct answer in a completed session clears that item.":"Finish a practice session or lesson test. Questions you miss will appear here."}</p>${state.missed.length?(state.session?'<p class="alert">Starting review replaces your unfinished session.</p>':'')+'<button class="btn" id="review-start">Practice mistakes</button>':link("desk","Go to study desk","btn ghost")}</div><div class="sectionhead"><h2>Test record</h2>${progress()}</div><div class="lessonlist">${lessons.map((l,i)=>`<a class="lessonrow" href="#test/${i}"><span class="number">${num(i)}</span><strong>${l.title}</strong><span class="sub">${state.tests[i]?state.tests[i].attempts+" attempt(s)":"No attempts"}</span><span class="status">${state.tests[i]?(done(i)?"Passed":"Best")+" · "+state.tests[i].best+"/15":"Take test"}</span></a>`).join("")}</div>`;
 }
+async function showFlashcards(){
+ const filename="genki-1-vocabulary.apkg";
+ const url="https://raw.githubusercontent.com/SuryaElavazhagan/nihongojikan/main/n4/"+filename;
+ main.innerHTML=`<div class="titleline"><h1>Genki I flashcards</h1></div>
+ <section class="panel"><h2>Vocabulary deck</h2>
+ <p class="intro">Third edition · Lessons 1–12, plus greetings and numbers. Practice Japanese to English and English to Japanese.</p>
+ <div class="actions"><a class="btn" href="${url}" download="${filename}">Download .apkg</a></div>
+ <p role="status"></p><h3>Import into AlgoApp</h3>
+ <p>Download the file, then open <strong>Import Decks → APKG</strong> in AlgoApp. Choose <strong>${filename}</strong> from your downloads and start the import while online.</p></section>`;
+ const actions=main.querySelector(".actions");
+ const status=main.querySelector('[role="status"]');
+ if(!navigator.share || !navigator.canShare || typeof File==="undefined")return;
+ const options={type:"application/octet-stream"};
+ try{
+  if(!navigator.canShare({files:[new File([" "],filename,options)]}))return;
+  // Prepare the file before the tap so the share sheet has a fresh user gesture.
+  const response=await fetch(url);
+  if(!response.ok)return;
+  const file=new File([await response.blob()],filename,options);
+  if(!navigator.canShare({files:[file]}))return;
+  const share=document.createElement("button");
+  share.className="btn ghost";
+  share.textContent="Open in another app";
+  share.onclick=async()=>{
+   status.textContent="";
+   share.disabled=true;
+   try{await navigator.share({files:[file]})}
+   catch(error){if(error.name!=="AbortError")status.textContent="Download the deck and import the file in your flashcard app."}
+   finally{share.disabled=false}
+  };
+  actions.prepend(share);
+ }catch{status.textContent="Use the download link to save the deck for import."}
+}
 function render(){
  const [page,level,skill]=location.hash.slice(1).split("/");
  const i=Number(level);
  const valid=Number.isInteger(i)&&i>=0&&i<6;
- document.querySelectorAll("nav a").forEach(a=>{const active=a.hash==="#"+(["review","result"].includes(page)?"review":["lesson","lessons","test","practice","vocabulary"].includes(page)?"lessons":"desk");a.classList.toggle("active",active);if(active)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+ document.querySelectorAll("nav a").forEach(a=>{const active=a.hash==="#"+(page==="flashcards"?"flashcards":["review","result"].includes(page)?"review":["lesson","lessons","test","practice","vocabulary"].includes(page)?"lessons":"desk");a.classList.toggle("active",active);if(active)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
  document.querySelector("#count").textContent=state.missed.length||"";
  if(page==="lessons")main.innerHTML=`<div class="eyebrow">Genki I &nbsp;/&nbsp; N5 foundation</div><div class="titleline"><h1>Your lesson path</h1>${progress()}</div><p class="intro">Study in order or open any lesson to practice a particular skill.</p>${rows()}`;
  else if(page==="vocabulary"&&valid)main.innerHTML=`${back("lesson/"+i,"Back to "+lessons[i].title)}<h1>Vocabulary review</h1>${vocabularyList(i,true)}`;
@@ -354,6 +387,7 @@ function render(){
  }
  else if((page==="test"||page==="practice"&&skills.includes(skill))&&valid){main.innerHTML=startPage(i,page,skill);document.querySelector("#begin").onclick=()=>begin(page,i,skill)}
  else if(page==="review"){main.innerHTML=review();const b=document.querySelector("#review-start");if(b)b.onclick=()=>begin("review",0,null)}
+ else if(page==="flashcards")showFlashcards();
  else if(page==="result")main.innerHTML=results();
  else if(page==="session"){main.innerHTML=sessionPage();bindSession()}
  else main.innerHTML=desk();
