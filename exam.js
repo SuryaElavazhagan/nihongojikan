@@ -165,5 +165,57 @@ A sign allows you to go inside. Give the dictionary form of the action permitted
 Which place is the meeting point? Use the single noun for it.|へやにはいってはいけません。でぐちでまってください。|出口~でぐち|The waiting instruction places the meeting at the exit.
 You need to consult a dictionary. Ask permission with the te-form meaning “use.”|このじしょを（　）もいいですか。|使って~つかって|つかう becomes つかって before もいい.
 Which item must stay here? Give the noun from the prohibition.|じしょをもっていってもいいです。にもつをもっていってはいけません。|荷物~にもつ|The dictionary may be taken. The second clause prohibits taking the luggage.`
+},
+{
+particles: `Aki lives in Kyoto and works at a company. Supply the two place markers.|あきさんはきょうと（　）すんでいて、かいしゃ（　）はたらいています。|に で|Use に for where someone lives and で for where they work.
+Describe your older brother’s eyes. Mark the person and then his feature.|あに（　）め（　）おおきいです。|は が|The person is the topic and the part being described takes が.
+Your sister went to the river to take pictures. Supply the object marker and purpose marker.|あねはかわへしゃしん（　）とり（　）いきました。|を に|を marks the object of とる and に follows the stem とり.
+Say how many people are in the cafeteria. Mark the location and the people present.|しょくどう（　）がくせい（　）よにんいます。|に が|Use に for the location of existence and が for the people.
+Your mother is wearing a hat and glasses. Supply both object markers.|はははぼうし（　）かぶって、めがね（　）かけています。|を を|Both articles of clothing take を before their respective verbs.
+Describe your older brother’s glasses. Mark the owner and then the subject of the color description.|あに（　）めがねは、フレーム（　）くろいです。|の が|の connects あに to めがね, and が marks the part being described.
+Your brother is going to the department store to buy a hat. Mark the destination and purpose.|あにはデパート（　）ぼうしをかい（　）いきます。|に に/へ に|Use に or へ for the destination and に after the verb stem for purpose.
+Your father is an employee and works in Tokyo. Complete the noun link and action location.|ちちはかいしゃいん（　）、とうきょう（　）はたらいています。|で で|The first で links a noun predicate and the second marks the place of work.`,
+sentences: `Change the verb to say that the person is reading right now. Keep all other words.|まいさんはいまほんをよみます。|まい さん は 今~いま 本~ほん を 読んで~よんで います|Use the te-form 読んで with います for the action in progress.
+Describe your older brother’s current residence. Keep the location and use polite speech.|あにはきょうとにすみます。|兄~あに は 京都~きょうと に 住んで~すんで います|住んでいます describes an established place of residence.
+Turn the plan into one sentence about the purpose of the trip. Start with the destination and keep へ.|こうえんへいきます。しゃしんをとります。|公園~こうえん へ 写真~しゃしん を 撮り~とり に 行きます~いきます|Replace とります with its stem とり before に行きます.
+Describe both traits together, in the original order, with one polite ending.|あねはやさしいです。しんせつです。|姉~あね は 優しくて~やさしくて 親切~しんせつ です|The first i-adjective takes くて and the second keeps です.
+Combine the two descriptions in one sentence, keeping the original topic and order.|このしょくどうはしずかです。べんりです。|この 食堂~しょくどう は 静か~しずか で 便利~べんり です|Use で after the first na-adjective.
+The count was wrong. Change it to two students and keep the rest.|へやにがくせいがさんにんいます。|部屋~へや に 学生~がくせい が 二人~ふたり~2人 います|The special reading for two people is ふたり.
+Replace the sister’s action with her current state of wearing glasses. Keep the topic.|あねはめがねをかけます。|姉~あね は 眼鏡~めがね を かけて います|かけています can describe glasses already being worn.
+Answer that you do not know. Use the usual polite negative and omit the object.|このひとをしっていますか。|知りません~しりません|The usual reply is 知りません.`,
+vocab: `Everyone else is sitting. Give the noun for the family member who is singing.|ははとあにはすわっています。あねはうたっています。|姉~あね|あね means the speaker’s older sister.
+Give the dictionary form for putting on the item described here.|けんさんはぼうしをかぶっています。|かぶる|Use かぶる for headwear.
+Give the dictionary form for putting on footwear.|これからくつを（　）。|はく|Use はく for shoes and clothes worn on the lower body.
+Supply the count of people. There is a teacher and one student in the room.|へやに（　）います。|二人~ふたり~2人|Two people is ふたり.
+Choose the adjective for the second person’s shorter hair. Supply its dictionary form.|あねはかみがながいです。はははかみが（　）です。|短い~みじかい|みじかい describes a short length.
+Where do they eat at the university? Answer with the place noun from the passage.|たなかさんはだいがくのしょくどうでひるごはんをたべます。|食堂~しょくどう|しょくどう means a cafeteria or dining hall.
+Supply the kinship term for your own father when speaking to your teacher.|（　）はとうきょうではたらいています。|父~ちち|Use ちち for your father when speaking to someone outside the family.
+Give the dictionary form of the residence verb.|おとうとはおおさかにすんでいます。|住む~すむ|すんで is the te-form of すむ.`
+},
+{
+particles: `Report that Emi said she will cook. Supply the subject, object, and quotation markers.|えみさん（　）りょうり（　）する（　）いっていました。|は を と|Use は for the speaker, を with りょうりをする, and と to mark what was said.
+Ask who will drive and mark the quoted content in the answer.|だれ（　）うんてんしますか。けんさんがうんてんする（　）おもいます。|が と|が marks the unknown subject, and と marks the thought’s content.
+Say you enjoy making food. Supply the marker that turns the verb into an activity and the following particle.|りょうりをつくる（　）（　）すきです。|の が|の nominalizes the verb phrase and が connects it to すき.
+Say you aren’t taking anything. Supply both the negative-indefinite marker and the request connector.|なに（　）もっていきません。カメラをもっていかない（　）ください。|も で|なにも pairs with a negative and で connects ない to ください.
+Ask someone to make something and say you’ll wash the tomatoes. Supply both particles.|なに（　）つくってください。わたしはトマト（　）あらいます。|か を|なにか means something, and を marks what gets washed.
+Say that it will rain in Tokyo, in your opinion. Fill the location of the event, subject, and quotation markers.|とうきょう（　）あめ（　）ふる（　）おもいます。|で が と|で locates the rainfall, が marks what falls, and と quotes the thought.
+Identify the person who is good at karaoke. Fill the subject and activity markers.|だれ（　）カラオケ（　）じょうずですか。|が が|The first が marks the unknown subject. The second identifies what they’re good at.
+Ask someone not to throw anything away. Supply the negative-indefinite marker and request connector.|なに（　）すてない（　）ください。|も で|なにも combines with すてない, and ないでください gives the request.`,
+sentences: `Tell a friend casually you are not going to the party. Keep the destination and particle.|パーティーにいきません。|パーティー に 行かない~いかない|Replace the polite negative with the short negative of 行く.
+Express the statement as your opinion. Keep the topic and use polite おもいます.|あのまちはゆうめいです。|あの 町~まち は 有名~ゆうめい だ と 思います~おもいます|The affirmative short form of a na-adjective takes だ before と.
+Report the statement as something Ken said. Begin with Ken as the topic and quote the content in short form.|けんさん「うんてんしません。」|けん さん は 運転しない~うんてんしない と 言っていました~いっていました|Use the present short negative inside the quotation.
+Change the request so the person keeps the box. Begin with the same object.|このはこをすててください。|この 箱~はこ を 捨てない~すてない で ください|Use the negative form plus でください.
+Say you like washing dishes. Use さらをあらう as the activity and leave the topic understood.|さらをあらう|皿~さら を 洗う~あらう の が 好き~すき です|の turns the verb phrase into an activity.
+Make the statement into a casual yes/no question about tomorrow. Keep the wording and remove only the polite ending.|あしたはひまですか。|明日~あした は 暇~ひま|A casual question can end at the na-adjective’s stem.
+You’re correcting someone who said Mika will cook. Identify Emi as the cook, starting with her name and using the focused subject marker.|みかさんがりょうりします。|えみ さん が 料理します~りょうりします|が marks the specific person who will do the action.
+Change the sentence to say that you didn’t make anything. Keep けさ and polite past tense.|けさ、なにかつくりました。|今朝~けさ 何も~なにも 作りませんでした~つくりませんでした|Pair 何も with a negative predicate.`,
+vocab: `Give the noun for the weather this morning. Answer with the word used in the passage.|けさはくもりでした。いまはあめです。|曇り~くもり|くもり means cloudy weather.
+A friend asks whether you need a camera. Supply the dictionary verb for need.|カメラが（　）？|要る~いる|要る means to need something.
+Give the dictionary form for cleaning, the activity the speaker does before laundry.|いつもそうじしてから、せんたくします。|掃除する~そうじする|そうじする means to clean or tidy up.
+What will the friend do with the unused papers? Use the dictionary form.|ともだちはいらないかみをすてます。|捨てる~すてる|すてる means to throw away.
+Supply the single word for the meal that takes place every week, as named here.|まいしゅうみんなでバーベキューをします。|バーベキュー|The Japanese loanword is バーベキュー.
+Which season does the speaker like? Answer with the season noun from the passage.|わたしはなつがすきです。あにはふゆがすきです。|夏~なつ|The speaker names summer.
+Give the dictionary form of the verb for taking an item along to the picnic.|ピクニックにカメラをもっていきます。|持っていく~もっていく~持って行く|もっていく means to take an object along.
+What will fall tomorrow? Give the weather noun.|てんきよほうでは、あしたゆきがふるといっていました。|雪~ゆき|ゆき means snow.`
 }
 ];

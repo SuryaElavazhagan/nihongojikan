@@ -16,6 +16,7 @@ const shuffle=list=>{let out=[...list];for(let i=out.length-1;i>0;i--){const j=M
 const bank=new Map();
 for(const [i,lesson] of lessons.entries()){
  for(const skill of skills){
+  if(!lesson[skill])continue;
   lesson[skill]=lesson[skill].split("\n").map((line,index)=>{
    const [a,b,c,d]=line.split("|");
    const item={id:`${i}-${skill}-${index}`,level:i,skill};
@@ -27,7 +28,7 @@ for(const [i,lesson] of lessons.entries()){
  }
 }
 // Older saves reference the ten original vocabulary IDs already registered above.
-const publisherDecks=["565592882","565592929","565593012","565593526","565593810","565593875"];
+const publisherDecks=["565592882","565592929","565593012","565593526","565593810","565593875","565593914","565594013"];
 for(const [level,rows] of lessonVocabulary.entries()){
  lessons[level].vocab=rows.split("\n").map(row=>{
   const [kana,spelling,cue,extra=""]=row.split("|");
@@ -86,7 +87,7 @@ function matchesWritten(tokens,input){
  return offsets.has(input.length);
 }
 const storeKey="kotoba-study-v1";
-const emptyState=()=>({currentLesson:null,vocabHistory:{},examSeen:{},marked:{},tests:{},practice:{},missed:[],session:null,result:null});
+const emptyState=()=>({literacyCompleted:[3,4],currentLesson:null,vocabHistory:{},examSeen:{},marked:{},tests:{},practice:{},missed:[],session:null,result:null});
 let state=emptyState();
 try{const saved=JSON.parse(localStorage.getItem(storeKey));if(saved)Object.assign(state,saved)}catch{}
 function save(){try{localStorage.setItem(storeKey,JSON.stringify(state))}catch{document.querySelector("#save-warning")?.remove();document.body.insertAdjacentHTML("beforeend",'<p id="save-warning" role="status">Browser storage is unavailable. Progress lasts for this visit.</p>')}}
@@ -140,10 +141,10 @@ function checklist(i){
  }).join("");
  return `<section class="panel lesson-checklist"><div class="between"><h2>Lesson checklist</h2><span class="sub">${completedCount(i,Object.keys(activities))}/5 activities complete</span></div><p>Practice sessions check themselves off. Tick any activity you’ve already finished.</p><div class="activity-list">${items}</div><p>${done(i)?"✓ Lesson test passed":state.tests[i]?"Lesson test attempted":"Lesson test not yet passed"} · ${link("test/"+i,state.tests[i]?"Retake test":"Take lesson test","textlink")}</p></section>`;
 }
-function progress(){return `<div class="pathprogress"><span>${passCount()} of 6 tests passed</span><span class="track"><i style="width:${passCount()/6*100}%"></i></span></div>`}
+function progress(){return `<div class="pathprogress"><span>${passCount()} of ${lessons.length} tests passed</span><span class="track"><i style="width:${passCount()/lessons.length*100}%"></i></span></div>`}
 function desk(){
  const i=currentLesson(),l=lessons[i];
- return `<span class="eyebrow">Genki I &nbsp;/&nbsp; Lessons 01–06</span><div class="titleline"><h1>Your study desk</h1><span class="goal">Study goal &nbsp;·&nbsp; <strong>JLPT N4</strong></span></div>
+ return `<span class="eyebrow">Genki I &nbsp;/&nbsp; Lessons 01–${num(lessons.length-1)}</span><div class="titleline"><h1>Your study desk</h1><span class="goal">Study goal &nbsp;·&nbsp; <strong>JLPT N4</strong></span></div>
  <section class="hero"><div class="hero-copy"><span class="eyebrow">Current lesson &nbsp;/&nbsp; ${num(i)}</span><h2>${l.title}</h2><p>${l.focus}</p><div class="actions">${link("lesson/"+i,icon("vocab")+" Study lesson","btn light")}${link("test/"+i,"Take lesson test","btn ghost")}</div></div><div class="art" role="img" aria-label="The Great Wave off Kanagawa, a woodblock print by Katsushika Hokusai"></div></section>
  ${state.session?'<div style="margin-top:16px">'+resume()+'</div>':""}${studio(i)}
  <div class="sectionhead"><h2>Your lesson path</h2>${progress()}</div>${rows()}`;
@@ -332,17 +333,47 @@ function results(){
  return `<div class="study">${back("desk","Study desk")}<div class="panel"><div class="eyebrow">${r.mode==="test"?"Lesson "+num(r.level)+" test":r.mode==="review"?"Mistake review":"Lesson "+num(r.level)+" practice"}</div><h1 style="margin:10px 0">${headline}</h1><p><b>${r.total} of ${r.answers.length}</b> correct${r.mode==="test"?" · Pass at 12/15 with at least 3/5 per skill.":"."}</p>
  <div class="scoregrid">${skills.map(k=>{const rows=r.answers.filter(a=>bank.get(a.id).skill===k);return rows.length?`<div>${names[k]}<strong>${rows.filter(a=>a.ok).length}/${rows.length}</strong></div>`:""}).join("")}</div>
  ${missed.length?`<h3>Missed questions</h3>${missed.map(a=>{const q=bank.get(a.id);return `<article class="reviewitem"><p>${q.cue}</p>${q.prompt?`<p class="jp">${q.prompt}</p>`:""}${reviewNote(q,a.val,false)}</article>`}).join("")}`:"<p>You answered every question correctly.</p>"}
- <div class="actions">${state.missed.length?link("review","Review mistakes"):""}${r.mode==="test"&&r.passed&&r.level<5?link("lesson/"+(r.level+1),"Next lesson"):link("lessons","Browse lessons","btn ghost")}${r.mode!=="review"?link("vocabulary/"+r.level,"Lesson vocabulary","btn ghost"):""}${r.mode==="test"?link("test/"+r.level,"Retake test","btn ghost"):""}</div></div></div>`;
+ <div class="actions">${state.missed.length?link("review","Review mistakes"):""}${r.mode==="test"&&r.passed&&r.level<lessons.length-1?link("lesson/"+(r.level+1),"Next lesson"):link("lessons","Browse lessons","btn ghost")}${r.mode!=="review"?link("vocabulary/"+r.level,"Lesson vocabulary","btn ghost"):""}${r.mode==="test"?link("test/"+r.level,"Retake test","btn ghost"):""}</div></div></div>`;
 }
 function review(){
  return `<div class="eyebrow">Study record</div><div class="titleline"><h1>Your review</h1></div>${resume()}<div class="sectionhead"><h2>Mistake review</h2></div><div class="panel"><h3>${state.missed.length?state.missed.length+" question"+(state.missed.length===1?"":"s")+" to revisit":"No missed questions yet"}</h3><p class="intro">${state.missed.length?"Try your missed questions again. A correct answer in a completed session clears that item.":"Finish a practice session or lesson test. Questions you miss will appear here."}</p>${state.missed.length?(state.session?'<p class="alert">Starting review replaces your unfinished session.</p>':'')+'<button class="btn" id="review-start">Practice mistakes</button>':link("desk","Go to study desk","btn ghost")}</div><div class="sectionhead"><h2>Test record</h2>${progress()}</div><div class="lessonlist">${lessons.map((l,i)=>`<a class="lessonrow" href="#test/${i}"><span class="number">${num(i)}</span><strong>${l.title}</strong><span class="sub">${state.tests[i]?state.tests[i].attempts+" attempt(s)":"No attempts"}</span><span class="status">${state.tests[i]?(done(i)?"Passed":"Best")+" · "+state.tests[i].best+"/15":"Take test"}</span></a>`).join("")}</div>`;
+}
+function literacyPath(){
+ const next=literacyLessons.find(lesson=>!state.literacyCompleted.includes(lesson.number));
+ const completed=literacyLessons.filter(lesson=>state.literacyCompleted.includes(lesson.number)).length;
+ return `<div class="eyebrow">Genki I · Reading and writing</div><h1>Kanji practice</h1>
+ <p class="intro">${completed} of ${literacyLessons.length} lessons complete</p>
+ ${next?`<div class="actions">${link("literacy/"+next.number,"Continue with Lesson "+next.number)}</div>`:""}
+ <div class="lessonlist">${literacyLessons.map(lesson=>`<a class="lessonrow" href="#literacy/${lesson.number}"><span class="number">${num(lesson.number-1)}</span><strong>${lesson.title}</strong><span class="sub">${lesson.words.split("\n").length} kanji</span><span class="status">${state.literacyCompleted.includes(lesson.number)?"✓ Completed":"Practice"}</span></a>`).join("")}</div>`;
+}
+function literacyPage(lesson,writing){
+ const route="literacy/"+lesson.number;
+ const writingToggle=link(route+"/write","Writing",writing?"btn":"btn ghost");
+ const readingToggle=link(route,"Reading",writing?"btn ghost":"btn");
+ const cards=lesson.words.split("\n").map(row=>{
+  const [kanji,word,kana,cue]=row.split("|");
+  const highlighted=word.replace(kanji,`<strong>${kanji}</strong>`);
+  return `<details class="panel literacy-card">
+   <summary><span class="jp" lang="ja">${writing?kana:highlighted}</span>${writing?`<small>${cue}</small>`:""}</summary>
+   <p class="jp" lang="ja">${writing?highlighted:kana}</p>
+   ${writing?"":`<small>${cue}</small>`}
+  </details>`;
+ }).join("");
+ return `${back("literacy","All kanji lessons")}<div class="eyebrow">Genki I · Reading and writing · Lesson ${lesson.number}</div>
+ <h1>${lesson.title}</h1><div class="actions" aria-label="Practice mode">${readingToggle}${writingToggle}</div>
+ ${writing?"":`<section class="panel"><h2>Read the passage</h2>
+ <p class="jp" lang="ja">${lesson.passage}</p><details><summary>Show reading and translation</summary><p lang="ja">${lesson.reading}</p><p>${lesson.meaning}</p></details></section>`}
+ <div class="sectionhead"><h2>${writing?"Write the kanji":"Read the kanji"}</h2></div>
+ <p class="intro">${writing?"Write each word on paper, then open the card to check the kanji.":"Read each word aloud, then open the card to check its reading and meaning."}</p>
+ <div class="notes">${cards}</div>
+ <section class="panel"><label><input type="checkbox" id="literacy-complete" ${state.literacyCompleted.includes(lesson.number)?"checked":""}> Mark Lesson ${lesson.number} reading and writing complete</label></section>`;
 }
 async function showFlashcards(){
  const filename="genki-1-vocabulary.apkg";
  const url="https://raw.githubusercontent.com/SuryaElavazhagan/nihongojikan/main/n4/"+filename;
  main.innerHTML=`<div class="titleline"><h1>Genki I flashcards</h1></div>
  <section class="panel"><h2>Vocabulary deck</h2>
- <p class="intro">Third edition · Lessons 1–12, plus greetings and numbers. Practice Japanese to English and English to Japanese.</p>
+ <p class="intro">Third edition · Lessons 1–12, plus greetings and numbers. Practice Japanese to English and English to Japanese. Lessons 1–9 use hiragana and katakana. Kanji with kana readings starts in Lesson 10.</p>
  <div class="actions"><a class="btn" href="${url}" download="${filename}">Download .apkg</a></div>
  <p role="status"></p><h3>Import into AlgoApp</h3>
  <p>Download the file, then open <strong>Import Decks → APKG</strong> in AlgoApp. Choose <strong>${filename}</strong> from your downloads and start the import while online.</p></section>`;
@@ -373,8 +404,8 @@ async function showFlashcards(){
 function render(){
  const [page,level,skill]=location.hash.slice(1).split("/");
  const i=Number(level);
- const valid=Number.isInteger(i)&&i>=0&&i<6;
- document.querySelectorAll("nav a").forEach(a=>{const active=a.hash==="#"+(page==="flashcards"?"flashcards":["review","result"].includes(page)?"review":["lesson","lessons","test","practice","vocabulary"].includes(page)?"lessons":"desk");a.classList.toggle("active",active);if(active)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+ const valid=Number.isInteger(i)&&/^\d+$/.test(level)&&i>=0&&i<lessons.length;
+ document.querySelectorAll("nav a").forEach(a=>{const active=a.hash==="#"+(["flashcards","literacy"].includes(page)?page:["review","result"].includes(page)?"review":["lesson","lessons","test","practice","vocabulary"].includes(page)?"lessons":"desk");a.classList.toggle("active",active);if(active)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
  document.querySelector("#count").textContent=state.missed.length||"";
  if(page==="lessons")main.innerHTML=`<div class="eyebrow">Genki I &nbsp;/&nbsp; N5 foundation</div><div class="titleline"><h1>Your lesson path</h1>${progress()}</div><p class="intro">Study in order or open any lesson to practice a particular skill.</p>${rows()}`;
  else if(page==="vocabulary"&&valid)main.innerHTML=`${back("lesson/"+i,"Back to "+lessons[i].title)}<h1>Vocabulary review</h1>${vocabularyList(i,true)}`;
@@ -387,6 +418,19 @@ function render(){
  }
  else if((page==="test"||page==="practice"&&skills.includes(skill))&&valid){main.innerHTML=startPage(i,page,skill);document.querySelector("#begin").onclick=()=>begin(page,i,skill)}
  else if(page==="review"){main.innerHTML=review();const b=document.querySelector("#review-start");if(b)b.onclick=()=>begin("review",0,null)}
+ else if(page==="literacy"){
+  const lesson=literacyLessons.find(item=>item.number===i);
+  main.innerHTML=lesson?literacyPage(lesson,skill==="write"):literacyPath();
+  if(lesson){
+   const status=main.querySelector("#literacy-complete");
+   status.onchange=()=>{
+    const completed=state.literacyCompleted.filter(number=>number!==lesson.number);
+    if(status.checked)completed.push(lesson.number);
+    state.literacyCompleted=completed;
+    save();
+   };
+  }
+ }
  else if(page==="flashcards")showFlashcards();
  else if(page==="result")main.innerHTML=results();
  else if(page==="session"){main.innerHTML=sessionPage();bindSession()}
