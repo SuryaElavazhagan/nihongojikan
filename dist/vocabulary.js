@@ -340,5 +340,117 @@ const lessonVocabulary = [
 シャワー|シャワー|a shower (noun)
 シャワーをあびる|シャワーを浴びる|to take a shower (the whole expression)
 パソコン|パソコン|a personal computer (short form)
-ページ|ページ|a page in a book`
+ページ|ページ|a page in a book`,
+`あたまがいい|頭がいい|quick to understand; intelligent
+あに|兄|my older brother
+あね|姉|my older sister
+いもうと|妹|my younger sister
+うた|歌|a song
+うたう|歌う|to sing
+おじいさん|おじいさん|someone’s grandfather; an elderly man
+おとうと|弟|my younger brother
+おとこのひと|男の人|a man
+おにいさん|お兄さん|someone’s older brother
+おねえさん|お姉さん|someone’s older sister
+おばあさん|おばあさん|someone’s grandmother; an elderly woman
+おんなのひと|女の人|a woman
+かいしゃ|会社|a company or firm
+かぞく|家族|one’s family
+かぶる|かぶる|to put something on one’s head
+かみ|髪|the hair on your head
+かわいい|かわいい|cute or endearing
+きょうだい|兄弟|siblings
+きる|着る|to put on clothes on the upper body
+くち|口|the mouth
+くるま|車|a car
+けっこんする|結婚する|to get married
+しっています|知っています|I know it (polite affirmative)
+しょくどう|食堂|a dining hall or cafeteria
+しりません|知りません|I don’t know (polite reply)
+しる|知る|to learn of something; to come to know
+しんせつ|親切|kind and helpful|親切な,しんせつな
+すむ|住む|to live in a place
+せがたかい|背が高い|to be tall in stature
+せがひくい|背が低い|to be short in stature
+ちち|父|my father, when speaking about him
+ながい|長い|long in length
+なにも|何も|nothing; not anything (with a negative)
+はく|はく|to put on shoes or lower-body clothing
+はたらく|働く|to work at a job
+はは|母|my mother, when speaking about her
+はやい|速い|fast in speed
+ひとり|一人|one person
+ふたり|二人|two people
+ふとっています|太っています|to be heavyset (describing a current state)
+ふとる|太る|to gain weight
+べつに|別に|not particularly (with a negative)
+べんり|便利|convenient or handy|便利な,べんりな
+みじかい|短い|short in length
+め|目|an eye
+めがね|眼鏡|eyeglasses
+もちろん|もちろん|of course
+やせています|やせています|to be thin (describing a current state)
+やせる|やせる|to lose weight
+よかったら|よかったら|if you’d like; if that works for you
+サークル|サークル|a student club or interest group
+デパート|デパート|a department store
+（めがねを）かける|（眼鏡を）かける|to put on glasses|かける,めがねをかける,眼鏡をかける
+～が|～が|but (joining two clauses politely)
+～にん|～人|the counter for people, after a number|にん`,
+`あさって|あさって|the day after tomorrow
+あめ|雨|rain (noun)
+あらう|洗う|to wash something
+いう|言う|to say something
+いつも|いつも|always, as a habit
+いる|要る|to need something
+ううん|ううん|no (casual reply)
+うん|うん|yes (casual reply)
+うんてんする|運転する|to drive a vehicle
+おそく|遅く|late, describing when an action happens
+おそくなる|遅くなる|to be running late; to become late
+おふろ|お風呂|a bath, with the polite prefix
+おふろにはいる|お風呂に入る|to take a bath
+おもう|思う|to think or hold an opinion
+かいしゃいん|会社員|an employee at a company
+かんぱい|乾杯|“Cheers!” when raising a glass
+きおん|気温|the temperature of the air
+きる|切る|to cut something
+くもり|曇り|cloudy weather
+けさ|今朝|this morning
+こんげつ|今月|the current month
+ざんねん（ですね）|残念（ですね）|“That’s a shame.” (expressing disappointment)|残念,ざんねん,残念ですね,ざんねんですね
+しごと|仕事|work; one’s job
+じょうず|上手|skillful at something|上手な,じょうずな
+すてる|捨てる|to throw something away
+せんたくする|洗濯する|to do the laundry
+そうじする|掃除する|to clean or tidy up
+つくる|作る|to make something
+てんきよほう|天気予報|the weather forecast
+ところ|所|a place or spot
+どう|どう|how? (casual)
+なつ|夏|summer
+なにか|何か|something, an unspecified thing
+はし|はし|chopsticks
+はじめる|始める|to start an activity (someone initiates it)
+はれ|晴れ|clear, sunny weather
+ふゆ|冬|winter
+へた|下手|unskillful at something|下手な,へたな
+まいしゅう|毎週|every week
+まだ|まだ|not yet (with a negative)
+みんなで|みんなで|all together as a group
+もっていく|持っていく|to take an object along to another place
+ゆうめい|有名|well-known or famous|有名な,ゆうめいな
+ゆき|雪|snow (noun)
+らいげつ|来月|next month
+りょうりする|料理する|to cook food
+カメラ|カメラ|a camera
+カラオケ|カラオケ|singing along to backing tracks; karaoke
+スペイン|スペイン|Spain
+トマト|トマト|a tomato
+バーベキュー|バーベキュー|a barbecue
+パーティー|パーティー|a party
+ホームステイ|ホームステイ|a homestay with a host family
+（あめ／ゆきが）ふる|（雨／雪が）降る|to fall from the sky, as rain or snow does|ふる,降る,あめがふる,ゆきがふる,雨が降る,雪が降る
+～ど|～度|degrees on a temperature scale
+～について|～について|about a topic; concerning`
 ];
