@@ -1,10 +1,14 @@
 # Nihongojikan
 
-Kotoba is a Japanese study desk for an N5 learner working toward N4. It follows the first six lessons of Genki I with original grammar notes, particle drills, sentence-building exercises, and vocabulary recall.
+Kotoba is a Japanese study desk for an N5 learner working toward N4. It follows the first eight lessons of Genki I with original grammar notes, particle drills, sentence-building exercises, and vocabulary recall.
 
 Each lesson test draws 15 written questions from a separate assessment bank. Learners fill multi-particle gaps, transform sentences, and interpret vocabulary in context. Retakes prioritize unseen items for that level. Written responses accept kanji, kana, and romaji via the bundled MIT-licensed WanaKana library. Passing takes 12 correct answers overall and at least three of five in each skill. Later tests include material from earlier lessons. The browser saves unfinished sessions, practice counts and best scores per skill, test attempts, and mistakes in local storage. On any lesson page, use **Retake test** for a new attempt or **Clear this level** to reset that lesson. Each site address has its own browser-local progress.
 
-The end of each lesson includes the third-edition Dialogue and Grammar vocabulary with original English recall cues. Lessons 1–6 contain 66, 57, 56, 62, 52, and 47 entries respectively. Vocabulary rounds prioritize words the learner has yet to practice. The publisher lists official companion decks in the [GENKI self-study room](https://genki3.japantimes.co.jp/en/student/). Lesson membership was cross-checked against [Sakura Flashcards](https://sakura-flashcards.vercel.app/studysets/genki-1/lesson-1/vocabulary), [GenkiQuest](https://www.genkiquest.com/genki-vocabulary/lesson-1), and the publisher’s [third-edition vocabulary revision notes](https://bookclub2.japantimes.co.jp/download/files/genki3/genki3rd_rev_tango.pdf).
+The end of each lesson includes the third-edition Dialogue and Grammar vocabulary with original English recall cues. Lessons 1–8 contain 66, 57, 56, 62, 52, 47, 56, and 56 entries respectively. Vocabulary rounds prioritize words the learner has yet to practice. The publisher lists official companion decks in the [GENKI self-study room](https://genki3.japantimes.co.jp/en/student/). Lesson membership was cross-checked against [Sakura Flashcards](https://sakura-flashcards.vercel.app/studysets/genki-1/lesson-1/vocabulary), [GenkiQuest](https://www.genkiquest.com/genki-vocabulary/lesson-1), and the publisher’s [third-edition vocabulary revision notes](https://bookclub2.japantimes.co.jp/download/files/genki3/genki3rd_rev_tango.pdf).
+
+## Reading and writing
+
+Open **Kanji** to practice Genki I Lessons 3–8. Each lesson includes a short reading passage and word prompts for reading aloud and writing kanji by hand. Open a prompt to check the answer. Lessons 3 and 4 start marked complete, so the first new lesson is Lesson 5. You can change the completion checkboxes in your browser.
 
 ## Anki downloads
 
@@ -14,7 +18,17 @@ The end of each lesson includes the third-edition Dialogue and Grammar vocabular
 
 Open [Flashcards on the study site](https://suryaelavazhagan.github.io/nihongojikan/#flashcards) to download the deck or share the file with an installed app on supported devices. In AlgoApp, open **Import Decks → APKG**, choose the downloaded file, and start the import while online. [AlgoApp import guide](https://www.algoapp.ai/support/solutions/e6465ac1/can-i-use-my-existing-anki-apkg-decks-with-algoapp-/)
 
-For Anki, import the downloaded file into your profile. Open the **Kotoba · Genki I (3rd edition)** deck to study everything, or choose a numbered lesson. Each note has a Japanese recognition card and an English-to-Japanese recall card. On Japanese prompts, the opening material and Lessons 1–2 show kana first with the written form underneath. Lessons 3–12 show the written form first with its kana reading underneath. A word like カメラ appears once. English prompts reveal the same Japanese layout when you flip. To update an existing deck, import the new file into the same Anki profile to keep your review history. In Anki’s Browse window, search `tag:section::main_vocabulary` to find the main lesson lists. Useful expressions and reading vocabulary have their own tags.
+For Anki, import the downloaded file into your profile. Open the **Kotoba · Genki I (3rd edition)** deck to study everything, or choose a numbered lesson. Each note has a Japanese recognition card and an English-to-Japanese recall card. The opening material and Lessons 1–9 use only hiragana and katakana for Japanese on both card types. From Lesson 10 onward, the cards show the usual spelling, with a kana reading when it differs. English prompts reveal the Japanese when you flip. To update an existing deck, import the new file into the same Anki profile to keep your review history. If you have edited your existing notes, select **Always** for **Update notes** to use the deck’s versions. In Anki’s Browse window, search `tag:section::main_vocabulary` to find the main lesson lists. Useful expressions and reading vocabulary have their own tags.
+
+### Regenerating Anki cards
+
+Keep the kana cutoff at Lesson 9 for all future Genki vocabulary exports. Give each note one `genki_i::lesson_NN` tag, keep the existing Kotoba note type and note GUIDs, and fill the Reading field with kana whenever the usual spelling uses kanji. Apply the policy to the exported legacy-compatible package before publishing:
+
+```sh
+python3 scripts/apply_anki_script_policy.py path/to/export.apkg n4/genki-1-vocabulary.apkg
+```
+
+Running the script without arguments applies the rule to the checked-in deck. The script keeps both cards and their note identities.
 
 ## Run locally
 
@@ -26,4 +40,4 @@ The `gh-pages` branch contains the contents of `dist/` at its root. To publish a
 
 ## Credits
 
-The course sequence follows [Genki I](https://genki3.japantimes.co.jp/en/intro/). The dashboard features Katsushika Hokusai’s public-domain print [The Great Wave off Kanagawa](https://commons.wikimedia.org/wiki/File:The_Great_Wave_off_Kanagawa.jpg).
+The course sequence follows the [Genki I third-edition syllabus](https://bookclub2.japantimes.co.jp/download/files/genki3/genki-3rd_syllabus_E.pdf) and the [publisher’s kanji sequence](https://bookclub2.japantimes.co.jp/download/files/genki3/genki-3rd_kanji_Es.pdf). The dashboard features Katsushika Hokusai’s public-domain print [The Great Wave off Kanagawa](https://commons.wikimedia.org/wiki/File:The_Great_Wave_off_Kanagawa.jpg).

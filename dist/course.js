@@ -205,5 +205,63 @@ Please wait here. Mark the place of waiting.|ここ で まって ください|�
 May I open the window? Use the permission pattern.|まど を あけて も いいです か|は
 I went home because it was cold. Put the reason first.|さむかったです から うち に かえりました|まで で
 Go to the library and read a book, please. Use に for the destination.|としょかん に いって ほん を よんで ください|いきて で`
+},
+{
+title:"Family picture",jp:"かぞくのしゃしん",focus:"Talk about your family, describe people, and explain what they’re doing.",
+topics:"ている · Descriptions · Purpose · Counting people",signature:"ている・にいく",
+notes:[
+ ["Actions in progress","Add います to a verb’s te-form for something happening now.","あねは いま うたを うたっています。","My older sister is singing now."],
+ ["Continuing states","With verbs such as すむ and けっこんする, the same form describes the state that follows a change. The usual negative of しっています is しりません.","あには きょうとに すんでいます。","My older brother lives in Kyoto."],
+ ["Describe someone’s features","Use は for the person and が for the trait you describe.","ははは かみが みじかいです。","My mother has short hair."],
+ ["Join descriptions","Replace the final い of an i-adjective with くて. Use で after a na-adjective stem or a noun.","このまちは しずかで、べんりです。","This town is quiet and convenient."],
+ ["Go somewhere to do something","Use the verb stem before にいく or にくる to give the purpose of the trip.","こうえんへ しゃしんを とりに いきます。","I’m going to the park to take pictures."],
+ ["Count people","Use ひとり for one, ふたり for two, and a number plus にん for most larger counts. Ask how many with なんにん.","しょくどうに がくせいが さんにん います。","There are three students in the cafeteria."]
+],
+particles:`Mark the activity in progress: My brother is singing a song.|あには うた＿ うたっています。|を|The song is the object of うたう.
+Mark where someone lives.|あねは おおさか＿ すんでいます。|に|すむ takes に for the place of residence.
+Mark the feature being described: His eyes are big.|あのひとは め＿ おおきいです。|が|が marks the feature, め, while は marks the person.
+Mark the purpose of going to the park.|こうえんへ しゃしんを とり＿ いきます。|に|The stem とり plus に gives the purpose.
+Mark the workplace where someone works.|ちちは かいしゃ＿ はたらいています。|で|で marks the place where someone works.
+Mark the object being worn.|ははは めがね＿ かけています。|を|めがね takes the object marker を with かける.
+Mark the people present: There are two teachers in the room.|へやに せんせい＿ ふたり います。|が|が marks who is present.
+Connect two descriptions: The dining hall is quiet and convenient.|しょくどうは しずか＿、べんりです。|で|Use で to link a na-adjective to another description.`,
+sentences:`My older sister is singing a song now. Begin with older sister.|あね は いま うた を うたって います|うたい が
+My younger brother lives in Kyoto. Begin with younger brother.|おとうと は きょうと に すんで います|すみ で
+My mother has long hair. Begin with mother.|はは は かみ が ながいです|を に
+This department store is big and convenient. Put big first.|この デパート は おおきくて べんりです|おおきい べんりで
+I’m going to the park to take photos. Use へ for the destination.|こうえん へ しゃしん を とり に いきます|とって で
+There are two students in the cafeteria. Start with the cafeteria.|しょくどう に がくせい が ふたり います|ににん あります
+My father wears glasses. Use the continuing-state form.|ちち は めがね を かけて います|かける が
+My older brother is tall and kind. Put tall first.|あに は せ が たかくて しんせつです|たかい しんせつな`
+},
+{
+title:"Barbecue",jp:"バーベキュー",focus:"Speak casually, share opinions, report what someone said, and make negative requests.",
+topics:"Short forms · Quoting · ないで · が",signature:"とおもう・ないで",
+notes:[
+ ["Present short forms","Use the dictionary form for a positive verb. For negatives, たべる becomes たべない, よむ becomes よまない, and かう becomes かわない. Learn しない, こない, and ない separately.","あしたは べんきょうしない。","I’m not studying tomorrow."],
+ ["Casual questions","Use a short form with rising intonation in a casual question. Nouns and na-adjectives usually drop だ in this kind of question.","あした、ひま？","Are you free tomorrow?"],
+ ["Share a thought","Put the short form before とおもいます. For affirmative nouns and na-adjectives, include だ.","あのこうえんは しずかだと おもいます。","I think that park is quiet."],
+ ["Report speech","Put what the person said in short form before といっていました.","あには パーティーに いかないと いっていました。","My older brother said he isn’t going to the party."],
+ ["Ask someone to refrain","Add でください to a verb’s ない-form.","ここで およがないで ください。","Please don’t swim here."],
+ ["Talk about activities","Use a short-form verb plus の to name an activity. が connects it to すき, きらい, じょうず, or へた.","ははは りょうりするのが じょうずです。","My mother is good at cooking."],
+ ["Identify the subject","Use が after question words such as だれ when asking who does something. Use が with the answer, too.","だれが トマトを きりますか。","Who will cut the tomatoes?"],
+ ["Say something or nothing","Use なにか for something. Use なにも with a negative predicate to mean nothing.","けさは なにも たべませんでした。","I didn’t eat anything this morning."]
+],
+particles:`Mark the quoted thought: I think it will snow tomorrow.|あした ゆきが ふる＿ おもいます。|と|と introduces the content of the thought.
+Mark the reported words.|けんさんは いかない＿ いっていました。|と|と separates the reported words from いっていました.
+Nominalize the verb: I like cooking.|りょうりする＿が すきです。|の|の turns the verb phrase into an activity.
+Mark the activity I’m good at.|そうじするの＿ じょうずです。|が|が marks the activity linked to じょうず.
+Ask who will drive.|だれ＿ うんてんしますか。|が|が marks the unknown subject.
+Complete the negative request: Please don’t throw it away.|すてない＿ ください。|で|Use ないでください to ask someone to refrain.
+Say that you didn’t eat anything.|なに＿ たべませんでした。|も|なにも combines with a negative verb.
+Say that you’ll make something.|なに＿ つくります。|か|なにか refers to an unspecified thing.`,
+sentences:`Do you need chopsticks? Ask casually and keep the subject marker.|はし が いる|ある を
+I think it will rain tomorrow. Use a polite reporting verb.|あした あめ が ふる と おもいます|ふります を
+My older sister said she won’t drive. End with the polite reporting expression.|あね は うんてんしない と いっていました|うんてんしません が
+Please don’t take the camera along. Keep the object marker.|カメラ を もっていかない で ください|もっていって が
+I like cooking. Leave the topic understood.|りょうりする の が すきです|を に
+Who will cut the tomatoes? Use a polite question.|だれ が トマト を きります か|は きる
+I didn’t do anything this morning. Start with this morning.|けさ は なにも しませんでした|なにか しました
+I think the place is famous. Use that place as the topic.|あの ところ は ゆうめいだ と おもいます|ゆうめいな ゆうめいです`
 }
 ];
