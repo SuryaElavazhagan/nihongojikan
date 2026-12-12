@@ -402,10 +402,10 @@ async function showFlashcards(){
  }catch{status.textContent="Use the download link to save the deck for import."}
 }
 function render(){
- const [page,level,skill]=location.hash.slice(1).split("/");
+ const [page,level,skill,resultId]=location.hash.slice(1).split("/");
  const i=Number(level);
  const valid=Number.isInteger(i)&&/^\d+$/.test(level)&&i>=0&&i<lessons.length;
- document.querySelectorAll("nav a").forEach(a=>{const active=a.hash==="#"+(["flashcards","literacy"].includes(page)?page:["review","result"].includes(page)?"review":["lesson","lessons","test","practice","vocabulary"].includes(page)?"lessons":"desk");a.classList.toggle("active",active);if(active)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+ document.querySelectorAll("header nav a").forEach(a=>{const active=a.hash==="#"+(["flashcards","literacy","weekend"].includes(page)?page:["review","result"].includes(page)?"review":["lesson","lessons","test","practice","vocabulary"].includes(page)?"lessons":"desk");a.classList.toggle("active",active);if(active)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
  document.querySelector("#count").textContent=state.missed.length||"";
  if(page==="lessons")main.innerHTML=`<div class="eyebrow">Genki I &nbsp;/&nbsp; N5 foundation</div><div class="titleline"><h1>Your lesson path</h1>${progress()}</div><p class="intro">Study in order or open any lesson to practice a particular skill.</p>${rows()}`;
  else if(page==="vocabulary"&&valid)main.innerHTML=`${back("lesson/"+i,"Back to "+lessons[i].title)}<h1>Vocabulary review</h1>${vocabularyList(i,true)}`;
@@ -431,6 +431,7 @@ function render(){
    };
   }
  }
+ else if(page==="weekend")renderWeekend(level,skill,resultId);
  else if(page==="flashcards")showFlashcards();
  else if(page==="result")main.innerHTML=results();
  else if(page==="session"){main.innerHTML=sessionPage();bindSession()}

@@ -6,6 +6,12 @@ Each lesson test draws 15 written questions from a separate assessment bank. Lea
 
 The end of each lesson includes the third-edition Dialogue and Grammar vocabulary with original English recall cues. Lessons 1–8 contain 66, 57, 56, 62, 52, 47, 56, and 56 entries respectively. Vocabulary rounds prioritize words the learner has yet to practice. The publisher lists official companion decks in the [GENKI self-study room](https://genki3.japantimes.co.jp/en/student/). Lesson membership was cross-checked against [Sakura Flashcards](https://sakura-flashcards.vercel.app/studysets/genki-1/lesson-1/vocabulary), [GenkiQuest](https://www.genkiquest.com/genki-vocabulary/lesson-1), and the publisher’s [third-edition vocabulary revision notes](https://bookclub2.japantimes.co.jp/download/files/genki3/genki3rd_rev_tango.pdf).
 
+## Weekend tests
+
+Open **Weekend tests** and choose Learner 1 or Learner 2 before starting. The December 12–13 tests each have 48 original questions and take an estimated 35–45 minutes. They combine early [Genki I](https://bookclub2.japantimes.co.jp/download/files/genki3/genki-3rd_syllabus_E.pdf) and [Minna no Nihongo I](https://www.3anet.co.jp/np/secure/0-0001-03-230000/0-0001-03-230000-1.pdf) material on routines, shopping, travel, family, and everyday conversations. Vocabulary, grammar, reading, and listening use [JLPT N5 question formats](https://www.jlpt.jp/e/guideline/pdf/n5_e.pdf). The added written vocabulary section grades answers typed in hiragana, including small kana and long vowel spellings. Listening uses synthesized Japanese audio.
+
+The browser saves each learner’s draft and submitted attempts for each test. You can leave a test and use **Resume test** to return to the same section. Open a past result for scores by section, correct answers, and listening transcripts. Progress stays with the browser and site address used to take the test.
+
 ## Reading and writing
 
 Open **Kanji** to practice Genki I Lessons 3–8. Each lesson includes a short reading passage and word prompts for reading aloud and writing kanji by hand. Open a prompt to check the answer. Lessons 3 and 4 start marked complete, so the first new lesson is Lesson 5. You can change the completion checkboxes in your browser.
