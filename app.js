@@ -343,7 +343,7 @@ function literacyPath(){
  const completed=literacyLessons.filter(lesson=>state.literacyCompleted.includes(lesson.number)).length;
  return `<div class="eyebrow">Genki I · Reading and writing</div><h1>Kanji practice</h1>
  <p class="intro">${completed} of ${literacyLessons.length} lessons complete</p>
- ${next?`<div class="actions">${link("literacy/"+next.number,"Continue with Lesson "+next.number)}</div>`:""}
+ <div class="actions">${next?link("literacy/"+next.number,"Continue with Lesson "+next.number):""}${link("literacy/wanikani","WaniKani levels 1–27","btn ghost")}</div>
  <div class="lessonlist">${literacyLessons.map(lesson=>`<a class="lessonrow" href="#literacy/${lesson.number}"><span class="number">${num(lesson.number-1)}</span><strong>${lesson.title}</strong><span class="sub">${lesson.words.split("\n").length} kanji</span><span class="status">${state.literacyCompleted.includes(lesson.number)?"✓ Completed":"Practice"}</span></a>`).join("")}</div>`;
 }
 function literacyPage(lesson,writing){
@@ -454,6 +454,10 @@ function render(){
  }
  else if((page==="test"||page==="practice"&&skills.includes(skill))&&valid){main.innerHTML=startPage(i,page,skill);document.querySelector("#begin").onclick=()=>begin(page,i,skill)}
  else if(page==="review"){main.innerHTML=review();const b=document.querySelector("#review-start");if(b)b.onclick=()=>begin("review",0,null)}
+ else if(page==="literacy"&&level==="wanikani"){
+  main.innerHTML=`${back("literacy","All kanji lessons")}${kanjiWriting.markup()}`;
+  closeKanjiWriting=kanjiWriting.mount(main.querySelector("#writing-studio"));
+ }
  else if(page==="literacy"){
   const lesson=literacyLessons.find(item=>item.number===i);
   main.innerHTML=lesson?literacyPage(lesson,skill==="write"):literacyPath();

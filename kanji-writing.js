@@ -6,14 +6,26 @@ const kanjiWriting = (() => {
  const api = "https://api.wanikani.com/v2/";
  const diagrams = new Map();
  const subjects = new Map();
+ const levelCache = new Map();
+ const lastLevel = 27;
+ const writingProgressKey = "kotoba-wanikani-writing-v1";
  let account;
 
  function markup(lesson){
+  const words = lesson ? lesson.words.split("\n") : [];
   return `<section class="panel writing-studio" id="writing-studio">
-   <h2>Kanji handwriting</h2>
+   <h2>${lesson ? "Kanji handwriting" : "WaniKani handwriting"}</h2>
+   ${lesson ? "" : `<p class="sub">Practice kanji from WaniKani levels 1–${lastLevel}. <a class="textlink" href="https://www.wkstats.com/charts/jlpt" target="_blank" rel="noopener">JLPT kanji coverage estimate ↗</a></p>
+    <div class="writing-options">
+     <label for="writing-level">WaniKani level</label>
+     <select id="writing-level" class="picker" disabled>${Array.from({length:lastLevel}, (_,i) => `<option value="${i+1}">Level ${i+1}</option>`).join("")}</select>
+     <button type="button" class="btn ghost" data-load-level disabled>Load level</button>
+    </div>
+    <p class="sub" role="status" data-level-status>Connect WaniKani below to choose a level. Free accounts can access levels 1–3.</p>
+    <p class="sub" role="status" data-level-progress></p>`}
    <div class="writing-options">
     <label for="writing-character">Kanji</label>
-    <select id="writing-character" class="picker">${lesson.words.split("\n").map(row => {
+    <select id="writing-character" class="picker" ${lesson ? "" : "disabled"}>${words.map(row => {
      const [kanji, , kana, cue] = row.split("|");
      const prompt = escapeHtml(kana + " · " + cue);
      return `<option value="${escapeHtml(kanji)}" data-prompt="${prompt}">${escapeHtml(kanji)} · ${prompt}</option>`;
@@ -112,7 +124,7 @@ const kanjiWriting = (() => {
   return (await response.json()).data;
  }
 
- function mountMnemonics(panel, character){
+ function mountMnemonics(panel, character, onAccountChange){
   const form = panel.querySelector("[data-wanikani-form]");
   const tokenField = form.querySelector("input");
   const connect = form.querySelector("button");
@@ -155,10 +167,14 @@ const kanjiWriting = (() => {
     const cap = user?.subscription?.max_level_granted;
     if(!Number.isInteger(cap) || cap < 1)throw new Error("Couldn’t verify your WaniKani access level.");
     subjects.clear();
+    levelCache.clear();
     account = {token, cap};
     clear();
-    load.focus();
-    load.click();
+    if(onAccountChange)onAccountChange();
+    else{
+     load.focus();
+     load.click();
+    }
    }catch(error){
     if(!controller.signal.aborted)report(error);
    }finally{
@@ -170,7 +186,7 @@ const kanjiWriting = (() => {
   };
 
   load.onclick = async () => {
-   if(!account || request)return;
+   if(!account || request || !character.value)return;
    const kanji = character.value;
    const controller = request = new AbortController();
    load.disabled = true;
@@ -211,7 +227,9 @@ const kanjiWriting = (() => {
   actions.querySelector("[data-disconnect]").onclick = () => {
    account = undefined;
    subjects.clear();
+   levelCache.clear();
    clear();
+   onAccountChange?.();
    tokenField.focus();
   };
   clear();
@@ -230,7 +248,16 @@ const kanjiWriting = (() => {
   const status = panel.querySelector("[data-writing-status]");
   const reset = panel.querySelector("[data-reset-strokes]");
   const next = panel.querySelector("[data-next-kanji]");
-  const clearMnemonics = mountMnemonics(panel, character);
+  const level = panel.querySelector("#writing-level");
+  const levelButton = panel.querySelector("[data-load-level]");
+  const levelStatus = panel.querySelector("[data-level-status]");
+  const levelProgress = panel.querySelector("[data-level-progress]");
+  const clearMnemonics = mountMnemonics(panel, character, level ? refreshAccount : undefined);
+  let levelRequest;
+  let mastered = new Set();
+  if(level){
+   try{mastered = new Set(JSON.parse(localStorage.getItem(writingProgressKey)) || [])}catch{}
+  }
   let paths = [];
   let stroke = 0;
   let points = [];
@@ -266,13 +293,92 @@ const kanjiWriting = (() => {
    if(paths.length)status.textContent = `0 of ${paths.length} strokes.`;
   }
 
+  function updateCharacterLabels(){
+   for(const option of character.options){
+    const prompt = option.dataset.prompt;
+    option.textContent = mode.value === "trace" ? [option.value, prompt].filter(Boolean).join(" · ") : prompt;
+   }
+  }
+
+  function updateLevelProgress(){
+   if(!level || !character.options.length)return;
+   const completed = [...character.options].filter(option => mastered.has(option.value)).length;
+   levelProgress.textContent = `${completed} of ${character.options.length} written from memory.`;
+  }
+
+  function refreshAccount(){
+   level.disabled = levelButton.disabled = !account;
+   for(const option of level.options)option.disabled = !account || Number(option.value) > account.cap;
+   if(account){
+    if(Number(level.value) > account.cap)level.value = "1";
+    loadLevel();
+   }else{
+    levelRequest?.abort();
+    levelRequest = undefined;
+    character.replaceChildren();
+    character.disabled = true;
+    levelProgress.textContent = "";
+    levelStatus.textContent = "Connect WaniKani below to choose a level. Free accounts can access levels 1–3.";
+    loadCharacter();
+   }
+  }
+
+  async function loadLevel(){
+   const chosen = Number(level.value);
+   if(!account || chosen < 1 || chosen > Math.min(account.cap, lastLevel))return;
+   levelRequest?.abort();
+   const controller = levelRequest = new AbortController();
+   levelButton.disabled = true;
+   character.disabled = true;
+   character.replaceChildren();
+   loadCharacter();
+   levelProgress.textContent = "";
+   levelStatus.textContent = `Loading level ${chosen}…`;
+   try{
+    if(!levelCache.has(chosen)){
+     const query = new URLSearchParams({types:"kanji", levels:String(chosen), hidden:"false"});
+     const results = await wanikani("subjects?" + query, account.token, controller.signal);
+     if(controller.signal.aborted)return;
+     const kanji = results.map(item => item.data)
+      .filter(item => item.level === chosen && /^\p{Script=Han}$/u.test(item.characters))
+      .sort((a,b) => a.lesson_position - b.lesson_position);
+     levelCache.set(chosen, kanji);
+    }
+    const kanji = levelCache.get(chosen);
+    for(const subject of kanji){
+     const reading = subject.readings?.find(item => item.primary)?.reading;
+     const meaning = subject.meanings?.find(item => item.primary)?.meaning;
+     subjects.set(subject.characters, subject);
+     const option = new Option("", subject.characters);
+     option.dataset.prompt = [reading, meaning].filter(Boolean).join(" · ");
+     character.add(option);
+    }
+    character.disabled = !kanji.length;
+    levelStatus.textContent = kanji.length ? `Level ${chosen} · ${kanji.length} kanji.${account.cap < lastLevel ? " Levels 4–27 require a paid WaniKani account." : ""}` :
+     "WaniKani returned no kanji for this level.";
+    updateCharacterLabels();
+    updateLevelProgress();
+    loadCharacter();
+   }catch(error){
+    if(!controller.signal.aborted)levelStatus.textContent = error instanceof TypeError ?
+     "Couldn’t reach WaniKani. Try loading this level again." : error.message;
+   }finally{
+    if(levelRequest === controller){
+     levelRequest = undefined;
+     levelButton.disabled = false;
+    }
+   }
+  }
+
   async function loadCharacter(){
    const requestId = ++loadId;
    clearMnemonics();
    paths = [];
    guides.replaceChildren();
    restart();
-   next.disabled = true;
+   next.disabled = reset.disabled = true;
+   status.textContent = "";
+   if(!character.value)return;
    status.textContent = "Loading stroke guide…";
    try{
     const data = await strokePaths(character.value);
@@ -287,7 +393,10 @@ const kanjiWriting = (() => {
    }catch{
     if(requestId === loadId)status.textContent = "Couldn’t load the stroke guide. Select another kanji or try again.";
    }finally{
-    if(requestId === loadId)next.disabled = character.selectedIndex >= character.options.length - 1;
+    if(requestId === loadId){
+     next.disabled = character.selectedIndex >= character.options.length - 1;
+     reset.disabled = false;
+    }
    }
   }
 
@@ -316,6 +425,14 @@ const kanjiWriting = (() => {
     accepted.append(drawn);
     stroke++;
     status.textContent = stroke === paths.length ? `Complete. ${stroke} strokes correct.` : `${stroke} of ${paths.length} strokes.`;
+    if(level && stroke === paths.length && mode.value === "recall"){
+     mastered.add(character.value);
+     try{
+      const previous = JSON.parse(localStorage.getItem(writingProgressKey)) || [];
+      localStorage.setItem(writingProgressKey, JSON.stringify([...new Set([...previous, ...mastered])]));
+     }catch{}
+     updateLevelProgress();
+    }
     updateGuide();
    }else{
     status.textContent = `Try stroke ${stroke + 1} again. Check its shape, order, and direction.`;
@@ -333,14 +450,16 @@ const kanjiWriting = (() => {
   };
   character.onchange = loadCharacter;
   mode.onchange = () => {
-   for(const option of character.options){
-    option.textContent = mode.value === "trace" ? option.value + " · " + option.dataset.prompt : option.dataset.prompt;
-   }
+   updateCharacterLabels();
    restart();
   };
-  loadCharacter();
+  if(level){
+   levelButton.onclick = level.onchange = loadLevel;
+   refreshAccount();
+  }else loadCharacter();
   return () => {
    loadId++;
+   levelRequest?.abort();
    clearMnemonics();
   };
  }
