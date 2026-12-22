@@ -43,6 +43,9 @@ const flashcardReview = (() => {
   const message = panel.querySelector("[data-deck-status]");
   const voiceStart = settings.querySelector('[value="voice"]');
   const buttonStart = settings.querySelector('[value="buttons"]');
+  const listButton = settings.querySelector("[data-vocab-list]");
+  const vocabulary = panel.querySelector("[data-deck-vocabulary]");
+  const lessonPicker = settings.elements.lesson;
   let voiceEnabled = false;
   let start = voiceStart;
   const lessonLabel = number => number === 0 ? "Before Lesson 1" : "Lesson " + number;
@@ -59,6 +62,7 @@ const flashcardReview = (() => {
   let revealed = false;
   let microphone;
   let active = true;
+  let browsing = false;
 
   function stopListening(){
    const listening = microphone;
@@ -171,39 +175,73 @@ const flashcardReview = (() => {
    showCard();
   }
 
-  settings.onsubmit = async event => {
-   event.preventDefault();
-   if(voiceStart.disabled)return;
-   start = event.submitter || start;
-   voiceEnabled = start === voiceStart;
-   voiceStart.disabled = buttonStart.disabled = true;
+  async function withDeck(action){
+   if(listButton.disabled)return;
+   voiceStart.disabled = buttonStart.disabled = listButton.disabled = true;
    message.textContent = "Loading deck…";
    try{
     const notes = await loadDeck();
     if(!active)return;
+    message.textContent = "";
+    const selected = lessonPicker.value;
+    action(selected === "all" ? notes : notes.filter(note => note[1] === Number(selected)));
+   }catch{
+    if(active)message.textContent = "Couldn’t load the deck. Check your connection and try again.";
+   }finally{
+    voiceStart.disabled = buttonStart.disabled = listButton.disabled = false;
+   }
+  }
+
+  function showVocabulary(notes){
+   const groups = new Map();
+   for(const note of notes){
+    const lesson = note[1];
+    if(!groups.has(lesson))groups.set(lesson, []);
+    groups.get(lesson).push(note);
+   }
+   vocabulary.innerHTML = `<h2 tabindex="-1">Vocabulary list</h2><p class="sub">${notes.length} entries</p>` +
+    [...groups].map(([lesson, words]) => `
+     <section class="deck-word-group"><h3>${lessonLabel(lesson)}</h3><ul>
+      ${words.map(([, , japanese, reading, english]) => `<li>
+       <span lang="ja"><strong>${escapeHtml(japanese)}</strong>
+        ${reading && reading !== japanese ? `<small>${escapeHtml(reading)}</small>` : ""}</span>
+       <span>${escapeHtml(english)}</span></li>`).join("")}
+     </ul></section>`).join("");
+  }
+
+  listButton.onclick = () => withDeck(notes => {
+   browsing = true;
+   showVocabulary(notes);
+   vocabulary.querySelector("h2").focus();
+  });
+  lessonPicker.onchange = () => {
+   if(browsing)withDeck(showVocabulary);
+  };
+
+  settings.onsubmit = event => {
+   event.preventDefault();
+   start = event.submitter || start;
+   voiceEnabled = start === voiceStart;
+   withDeck(notes => {
     readProgress();
     const now = Date.now();
-    const selectedLesson = settings.elements.lesson.value;
     const direction = settings.elements.direction.value;
-    queue = notes.flatMap(([guid, lesson, japanese, reading, english]) => {
-     if(selectedLesson !== "all" && Number(selectedLesson) !== lesson)return [];
-     const directions = direction === "both" ? [false, true] : [direction === "recall"];
-     return directions.map(recall => ({id: guid + (recall ? "/recall" : "/read"), lesson, japanese, reading, english, recall}));
-    }).filter(card => (progress[card.id]?.due ?? now) <= now)
+    const directions = direction === "both" ? [false, true] : [direction === "recall"];
+    queue = notes.flatMap(([guid, lesson, japanese, reading, english]) =>
+     directions.map(recall => ({id: guid + (recall ? "/recall" : "/read"), lesson, japanese, reading, english, recall})))
+     .filter(card => (progress[card.id]?.due ?? now) <= now)
      .sort((a, b) => (progress[a.id]?.due ?? now) - (progress[b.id]?.due ?? now))
      .slice(0, 20);
     if(direction === "both")queue = shuffle(queue);
     total = queue.length;
     message.textContent = total ? "" : "No cards are due for this selection.";
     if(total){
+     browsing = false;
+     vocabulary.innerHTML = "";
      settings.hidden = true;
      showCard();
     }
-   }catch{
-    if(active)message.textContent = "Couldn’t load the deck. Check your connection and try again.";
-   }finally{
-    voiceStart.disabled = buttonStart.disabled = false;
-   }
+   });
   };
 
   return () => {

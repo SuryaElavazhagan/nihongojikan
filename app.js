@@ -364,11 +364,13 @@ function literacyPage(lesson,writing){
  ${writing?"":`<section class="panel"><h2>Read the passage</h2>
  <p class="jp" lang="ja">${lesson.passage}</p><details><summary>Show reading and translation</summary><p lang="ja">${lesson.reading}</p><p>${lesson.meaning}</p></details></section>`}
  <div class="sectionhead"><h2>${writing?"Write the kanji":"Read the kanji"}</h2></div>
- <p class="intro">${writing?"Write each word on paper, then open the card to check the kanji.":"Read each word aloud, then open the card to check its reading and meaning."}</p>
+ ${writing?kanjiWriting.markup(lesson):""}
+ <p class="intro">${writing?"Open a word to check its kanji and practice it on paper.":"Read each word aloud, then open the card to check its reading and meaning."}</p>
  <div class="notes">${cards}</div>
  <section class="panel"><label><input type="checkbox" id="literacy-complete" ${state.literacyCompleted.includes(lesson.number)?"checked":""}> Mark Lesson ${lesson.number} reading and writing complete</label></section>`;
 }
 let closeFlashcardReview;
+let closeKanjiWriting;
 function showFlashcards(){
  const filename="genki-1-vocabulary.apkg";
  const url="https://raw.githubusercontent.com/SuryaElavazhagan/nihongojikan/main/n4/"+filename;
@@ -386,10 +388,12 @@ function showFlashcards(){
   </div>
   <p class="sub" data-voice-availability>Reveal the answer and say Fail, Hard, Good, or Easy.</p>
   <div class="actions"><button type="submit" class="btn" value="voice">Start voice review</button>
-   <button type="submit" class="btn ghost" value="buttons">Start review without mic</button></div>
+   <button type="submit" class="btn ghost" value="buttons">Start review without mic</button>
+   <button type="button" class="btn ghost" data-vocab-list>View vocabulary list</button></div>
  </form>
  <p class="sub" role="status" data-deck-status></p>
  <div data-flashcard></div>
+ <div data-deck-vocabulary></div>
  <p class="alert" role="status" data-progress-status></p>
  </section>
  <details class="panel" id="flashcard-export"><summary>Download or open in Anki or AlgoApp</summary>
@@ -432,6 +436,8 @@ function showFlashcards(){
 function render(){
  closeFlashcardReview?.();
  closeFlashcardReview=undefined;
+ closeKanjiWriting?.();
+ closeKanjiWriting=undefined;
  const [page,level,skill,resultId]=location.hash.slice(1).split("/");
  const i=Number(level);
  const valid=Number.isInteger(i)&&/^\d+$/.test(level)&&i>=0&&i<lessons.length;
@@ -452,6 +458,7 @@ function render(){
   const lesson=literacyLessons.find(item=>item.number===i);
   main.innerHTML=lesson?literacyPage(lesson,skill==="write"):literacyPath();
   if(lesson){
+   if(skill==="write")closeKanjiWriting=kanjiWriting.mount(main.querySelector("#writing-studio"));
    const status=main.querySelector("#literacy-complete");
    status.onchange=()=>{
     const completed=state.literacyCompleted.filter(number=>number!==lesson.number);
