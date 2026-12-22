@@ -16,13 +16,15 @@ The browser saves each learner’s draft and submitted attempts for each test. Y
 
 Open **Kanji** to practice Genki I Lessons 3–8. Each lesson includes a short reading passage and word prompts for reading aloud and writing kanji by hand. Open a prompt to check the answer. Lessons 3 and 4 start marked complete, so the first new lesson is Lesson 5. You can change the completion checkboxes in your browser.
 
-## Anki downloads
+## Flashcards
 
 | Study path | Deck | Contents |
 | --- | --- | --- |
 | N4 preparation | [Download Genki I vocabulary (.apkg)](https://raw.githubusercontent.com/SuryaElavazhagan/nihongojikan/main/n4/genki-1-vocabulary.apkg) | Third edition, Lessons 1–12, plus greetings and numbers |
 
-Open [Flashcards on the study site](https://suryaelavazhagan.github.io/nihongojikan/#flashcards) to download the deck or share the file with an installed app on supported devices. In AlgoApp, open **Import Decks → APKG**, choose the downloaded file, and start the import while online. [AlgoApp import guide](https://www.algoapp.ai/support/solutions/e6465ac1/can-i-use-my-existing-anki-apkg-decks-with-algoapp-/)
+Open [Flashcards on the study site](https://suryaelavazhagan.github.io/nihongojikan/#flashcards) to review the deck in the browser. Choose a lesson and direction, then reveal each answer and rate it **Fail**, **Hard**, **Good**, or **Easy**. Enable **Voice ratings** to say the rating on supported browsers. Review progress is stored in the current browser. GitHub Pages serves the deck as a static JSON file loaded when review starts.
+
+The download panel still provides the Anki package or lets you share it on supported devices. In AlgoApp, open **Import Decks → APKG**, choose the downloaded file, and start the import while online. [AlgoApp import guide](https://www.algoapp.ai/support/solutions/e6465ac1/can-i-use-my-existing-anki-apkg-decks-with-algoapp-/)
 
 For Anki, import the downloaded file into your profile. Open the **Kotoba · Genki I (3rd edition)** deck to study everything, or choose a numbered lesson. Each note has a Japanese recognition card and an English-to-Japanese recall card. The opening material and Lessons 1–9 use only hiragana and katakana for Japanese on both card types. From Lesson 10 onward, the cards show the usual spelling, with a kana reading when it differs. English prompts reveal the Japanese when you flip. To update an existing deck, import the new file into the same Anki profile to keep your review history. If you have edited your existing notes, select **Always** for **Update notes** to use the deck’s versions. In Anki’s Browse window, search `tag:section::main_vocabulary` to find the main lesson lists. Useful expressions and reading vocabulary have their own tags.
 
@@ -34,7 +36,7 @@ Keep the kana cutoff at Lesson 9 for all future Genki vocabulary exports. Give e
 python3 scripts/apply_anki_script_policy.py path/to/export.apkg n4/genki-1-vocabulary.apkg
 ```
 
-Running the script without arguments applies the rule to the checked-in deck. The script keeps both cards and their note identities.
+Running the script without arguments applies the rule to the checked-in deck. The script keeps both cards and their note identities. Run `python3 -B scripts/export_flashcards.py` afterward to regenerate the web deck from the same package.
 
 ## Run locally
 
