@@ -1,0 +1,216 @@
+"use strict";
+
+const flashcardReview = (() => {
+ const deckUrl = "genki-flashcards.json";
+ const progressKey = "kotoba-flashcards-v1";
+ const day = 86400000;
+ const ratings = {
+  fail: {label: "Fail", days: () => 0},
+  hard: {label: "Hard", days: interval => Math.max(1, Math.ceil(interval * 1.2))},
+  good: {label: "Good", days: interval => Math.max(3, Math.ceil(interval * 2))},
+  easy: {label: "Easy", days: interval => Math.max(7, Math.ceil(interval * 3))}
+ };
+ let deckRequest;
+ let progress = {};
+ let storageFailed = false;
+
+ function loadDeck(){
+  deckRequest ??= fetch(deckUrl).then(async response => {
+   if(!response.ok)throw new Error("Deck unavailable");
+   const notes = await response.json();
+   if(!Array.isArray(notes) || !notes.length)throw new Error("Deck unavailable");
+   return notes;
+  }).catch(error => {
+   deckRequest = undefined;
+   throw error;
+  });
+  return deckRequest;
+ }
+
+ function readProgress(){
+  if(storageFailed)return;
+  try{
+   const saved = JSON.parse(localStorage.getItem(progressKey));
+   if(saved && typeof saved === "object" && !Array.isArray(saved))progress = saved;
+  }catch{}
+ }
+
+ function mount(panel){
+  readProgress();
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const settings = panel.querySelector("form");
+  const review = panel.querySelector("[data-flashcard]");
+  const message = panel.querySelector("[data-deck-status]");
+  const voiceStart = settings.querySelector('[value="voice"]');
+  const buttonStart = settings.querySelector('[value="buttons"]');
+  let voiceEnabled = false;
+  let start = voiceStart;
+  const lessonLabel = number => number === 0 ? "Before Lesson 1" : "Lesson " + number;
+  if(!Recognition){
+   voiceStart.hidden = true;
+   buttonStart.classList.remove("ghost");
+   buttonStart.textContent = "Start review";
+   start = buttonStart;
+   panel.querySelector("[data-voice-availability]").textContent = "Voice ratings are unavailable in this browser. Use the rating buttons.";
+  }
+  let queue = [];
+  let current;
+  let total = 0;
+  let revealed = false;
+  let microphone;
+  let active = true;
+
+  function stopListening(){
+   const listening = microphone;
+   microphone = undefined;
+   if(listening)listening.abort();
+  }
+
+  function listen(){
+   if(!Recognition || microphone || !revealed)return;
+   const status = review.querySelector("[data-voice-status]");
+   const button = review.querySelector("[data-listen]");
+   const listening = new Recognition();
+   microphone = listening;
+   listening.lang = "en-US";
+   listening.interimResults = false;
+   button.disabled = true;
+   status.textContent = "Starting microphone…";
+
+   function finish(text){
+    if(microphone !== listening)return;
+    microphone = undefined;
+    listening.abort();
+    status.textContent = text;
+    button.disabled = false;
+   }
+
+   listening.onstart = () => {
+    if(microphone === listening)status.textContent = "Listening… Say Fail, Hard, Good, or Easy.";
+   };
+   listening.onresult = event => {
+    if(microphone !== listening)return;
+    const spoken = event.results[event.resultIndex][0].transcript.trim().toLowerCase().replace(/[.!?]+$/, "");
+    if(Object.hasOwn(ratings, spoken))rate(spoken);
+    else finish("Say one rating: Fail, Hard, Good, or Easy. Tap Listen to try again.");
+   };
+   listening.onerror = event => finish(event.error === "not-allowed" || event.error === "service-not-allowed"
+    ? "Microphone access is unavailable. You can use the rating buttons."
+    : "Voice rating unavailable. Try Listen again or use the buttons.");
+   listening.onend = () => finish("No rating heard. Tap Listen to try again.");
+   try{listening.start()}
+   catch{finish("Couldn’t start the microphone. Use the rating buttons or try Listen again.")}
+  }
+
+  function showCard(){
+   current = queue.shift();
+   revealed = false;
+   if(!current){
+    settings.hidden = false;
+    review.innerHTML = "";
+    message.textContent = "Round complete. " + total + " cards reviewed.";
+    start.focus();
+    return;
+   }
+   const {lesson, japanese, reading, english, recall} = current;
+   const japaneseText = '<span class="jp" lang="ja">' + escapeHtml(japanese) + '</span>' +
+    (reading && reading !== japanese ? '<span class="flashcard-reading" lang="ja">' + escapeHtml(reading) + '</span>' : "");
+   const englishText = escapeHtml(english);
+   review.innerHTML = `
+    <div class="between sub"><span>${lessonLabel(lesson)} · ${recall ? "English → Japanese" : "Japanese → English"}</span>
+     <span>${total - queue.length} of ${total}</span></div>
+    <h2 class="flashcard-prompt" tabindex="-1">${recall ? englishText : japaneseText}</h2>
+    <button type="button" class="btn" data-reveal>Show answer</button>
+    <div data-answer hidden>
+     <p class="flashcard-answer" tabindex="-1">${recall ? japaneseText : englishText}</p>
+     <div class="flashcard-ratings" aria-label="Rate this card" role="group">
+      ${Object.entries(ratings).map(([key, rating]) =>
+       `<button type="button" class="btn ghost" data-rating="${key}">${rating.label}</button>`).join("")}
+     </div>
+     ${Recognition ? '<button type="button" class="btn ghost" data-listen>Listen for rating</button><p class="sub" role="status" data-voice-status></p>' : ""}
+    </div>
+    <button type="button" class="flashcard-exit textlink">End review</button>`;
+   review.querySelector("h2").focus();
+   const reveal = review.querySelector("[data-reveal]");
+   reveal.onclick = () => {
+    revealed = true;
+    reveal.hidden = true;
+    const answer = review.querySelector("[data-answer]");
+    answer.hidden = false;
+    answer.querySelector("p").focus();
+    if(voiceEnabled)listen();
+   };
+   review.querySelectorAll("[data-rating]").forEach(button => {
+    button.onclick = () => rate(button.dataset.rating);
+   });
+   const listenButton = review.querySelector("[data-listen]");
+   if(listenButton)listenButton.onclick = listen;
+   review.querySelector(".flashcard-exit").onclick = () => {
+    stopListening();
+    current = undefined;
+    revealed = false;
+    queue = [];
+    review.innerHTML = "";
+    settings.hidden = false;
+    start.focus();
+   };
+  }
+
+  function rate(rating){
+   if(!current || !revealed)return;
+   stopListening();
+   readProgress();
+   const interval = Math.min(365, ratings[rating].days(progress[current.id]?.interval || 0));
+   progress[current.id] = {interval, due: Date.now() + interval * day};
+   try{localStorage.setItem(progressKey, JSON.stringify(progress))}
+   catch{
+    storageFailed = true;
+    panel.querySelector("[data-progress-status]").textContent = "Browser storage is unavailable. Review progress lasts for this visit.";
+   }
+   if(rating === "fail")queue.push(current);
+   showCard();
+  }
+
+  settings.onsubmit = async event => {
+   event.preventDefault();
+   if(voiceStart.disabled)return;
+   start = event.submitter || start;
+   voiceEnabled = start === voiceStart;
+   voiceStart.disabled = buttonStart.disabled = true;
+   message.textContent = "Loading deck…";
+   try{
+    const notes = await loadDeck();
+    if(!active)return;
+    readProgress();
+    const now = Date.now();
+    const selectedLesson = settings.elements.lesson.value;
+    const direction = settings.elements.direction.value;
+    queue = notes.flatMap(([guid, lesson, japanese, reading, english]) => {
+     if(selectedLesson !== "all" && Number(selectedLesson) !== lesson)return [];
+     const directions = direction === "both" ? [false, true] : [direction === "recall"];
+     return directions.map(recall => ({id: guid + (recall ? "/recall" : "/read"), lesson, japanese, reading, english, recall}));
+    }).filter(card => (progress[card.id]?.due ?? now) <= now)
+     .sort((a, b) => (progress[a.id]?.due ?? now) - (progress[b.id]?.due ?? now))
+     .slice(0, 20);
+    if(direction === "both")queue = shuffle(queue);
+    total = queue.length;
+    message.textContent = total ? "" : "No cards are due for this selection.";
+    if(total){
+     settings.hidden = true;
+     showCard();
+    }
+   }catch{
+    if(active)message.textContent = "Couldn’t load the deck. Check your connection and try again.";
+   }finally{
+    voiceStart.disabled = buttonStart.disabled = false;
+   }
+  };
+
+  return () => {
+   active = false;
+   stopListening();
+  };
+ }
+
+ return {mount};
+})();

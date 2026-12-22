@@ -368,40 +368,70 @@ function literacyPage(lesson,writing){
  <div class="notes">${cards}</div>
  <section class="panel"><label><input type="checkbox" id="literacy-complete" ${state.literacyCompleted.includes(lesson.number)?"checked":""}> Mark Lesson ${lesson.number} reading and writing complete</label></section>`;
 }
-async function showFlashcards(){
+let closeFlashcardReview;
+function showFlashcards(){
  const filename="genki-1-vocabulary.apkg";
  const url="https://raw.githubusercontent.com/SuryaElavazhagan/nihongojikan/main/n4/"+filename;
- main.innerHTML=`<div class="titleline"><h1>Genki I flashcards</h1></div>
- <section class="panel"><h2>Vocabulary deck</h2>
- <p class="intro">Third edition · Lessons 1–12, plus greetings and numbers. Practice Japanese to English and English to Japanese. Lessons 1–9 use hiragana and katakana. Kanji with kana readings starts in Lesson 10.</p>
- <div class="actions"><a class="btn" href="${url}" download="${filename}">Download .apkg</a></div>
- <p role="status"></p><h3>Import into AlgoApp</h3>
- <p>Download the file, then open <strong>Import Decks → APKG</strong> in AlgoApp. Choose <strong>${filename}</strong> from your downloads and start the import while online.</p></section>`;
- const actions=main.querySelector(".actions");
- const status=main.querySelector('[role="status"]');
- if(!navigator.share || !navigator.canShare || typeof File==="undefined")return;
- const options={type:"application/octet-stream"};
- try{
-  if(!navigator.canShare({files:[new File([" "],filename,options)]}))return;
-  // Prepare the file before the tap so the share sheet has a fresh user gesture.
-  const response=await fetch(url);
-  if(!response.ok)return;
-  const file=new File([await response.blob()],filename,options);
-  if(!navigator.canShare({files:[file]}))return;
-  const share=document.createElement("button");
-  share.className="btn ghost";
-  share.textContent="Open in another app";
-  share.onclick=async()=>{
-   status.textContent="";
-   share.disabled=true;
-   try{await navigator.share({files:[file]})}
-   catch(error){if(error.name!=="AbortError")status.textContent="Download the deck and import the file in your flashcard app."}
-   finally{share.disabled=false}
-  };
-  actions.prepend(share);
- }catch{status.textContent="Use the download link to save the deck for import."}
+ main.innerHTML=`<div class="study flashcards"><div class="titleline"><h1>Genki I flashcards</h1></div>
+ <section class="panel" id="flashcard-review">
+ <form>
+  <p class="intro">Review by lesson or study the whole deck. Reveal the answer, then rate your recall.</p>
+  <div class="flashcard-options">
+   <div><label for="flashcard-lesson">Lesson</label> <select class="picker" id="flashcard-lesson" name="lesson"><option value="all">All lessons</option>
+    <option value="0">Before Lesson 1</option>${Array.from({length:12},(_,i)=>`<option value="${i+1}">Lesson ${i+1}</option>`).join("")}
+   </select></div>
+   <div><label for="flashcard-direction">Direction</label> <select class="picker" id="flashcard-direction" name="direction">
+    <option value="read">Japanese → English</option><option value="recall">English → Japanese</option><option value="both">Both directions</option>
+   </select></div>
+  </div>
+  <p class="sub" data-voice-availability>Reveal the answer and say Fail, Hard, Good, or Easy.</p>
+  <div class="actions"><button type="submit" class="btn" value="voice">Start voice review</button>
+   <button type="submit" class="btn ghost" value="buttons">Start review without mic</button></div>
+ </form>
+ <p class="sub" role="status" data-deck-status></p>
+ <div data-flashcard></div>
+ <p class="alert" role="status" data-progress-status></p>
+ </section>
+ <details class="panel" id="flashcard-export"><summary>Download or open in Anki or AlgoApp</summary>
+ <div class="actions"><a class="btn ghost" href="${url}" download="${filename}">Download .apkg</a></div>
+ <p class="sub" role="status"></p><p>In AlgoApp, choose <strong>Import Decks → APKG</strong> and select the downloaded file.</p>
+ </details></div>`;
+ closeFlashcardReview=flashcardReview.mount(main.querySelector("#flashcard-review"));
+ const exportPanel=main.querySelector("#flashcard-export");
+ let preparing=false;
+ exportPanel.ontoggle=async()=>{
+  if(!exportPanel.open || preparing || exportPanel.querySelector("button"))return;
+  if(!navigator.share || !navigator.canShare || typeof File==="undefined")return;
+  preparing=true;
+  const actions=exportPanel.querySelector(".actions");
+  const status=exportPanel.querySelector('[role="status"]');
+  const options={type:"application/octet-stream"};
+  try{
+   if(!navigator.canShare({files:[new File([" "],filename,options)]}))return;
+   // Prepare the file before the tap so the share sheet has a fresh user gesture.
+   const response=await fetch(url);
+   if(!response.ok)return;
+   const file=new File([await response.blob()],filename,options);
+   if(!navigator.canShare({files:[file]}))return;
+   const share=document.createElement("button");
+   share.className="btn ghost";
+   share.textContent="Open in another app";
+   share.onclick=async()=>{
+    status.textContent="";
+    share.disabled=true;
+    try{await navigator.share({files:[file]})}
+    catch(error){if(error.name!=="AbortError")status.textContent="Download the deck and import the file in your flashcard app."}
+    finally{share.disabled=false}
+   };
+   actions.prepend(share);
+  }catch{status.textContent="Use the download link to save the deck for import."}
+  finally{preparing=false;}
+ };
 }
+
 function render(){
+ closeFlashcardReview?.();
+ closeFlashcardReview=undefined;
  const [page,level,skill,resultId]=location.hash.slice(1).split("/");
  const i=Number(level);
  const valid=Number.isInteger(i)&&/^\d+$/.test(level)&&i>=0&&i<lessons.length;
