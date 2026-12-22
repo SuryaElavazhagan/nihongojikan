@@ -35,6 +35,23 @@ const flashcardReview = (() => {
   }catch{}
  }
 
+ function spellingForms(source){
+  const optional = /\(([^()]*)\)/;
+  function expand(form){
+   const match = form.match(optional);
+   if(!match)return [form];
+   const before = form.slice(0, match.index);
+   const after = form.slice(match.index + match[0].length);
+   return ["", ...match[1].split("/")].flatMap(part => expand(before + part + after));
+  }
+  return source.normalize("NFKC").split(/\/(?![^()]*\))/)
+   .flatMap(expand).map(spellingKey).filter(Boolean);
+ }
+
+ function spellingKey(value){
+  return normal(value).replace(/[〜~・,]/g, "");
+ }
+
  function mount(panel){
   readProgress();
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -124,9 +141,12 @@ const flashcardReview = (() => {
     <div class="between sub"><span>${lessonLabel(lesson)} · ${recall ? "English → Japanese" : "Japanese → English"}</span>
      <span>${total - queue.length} of ${total}</span></div>
     <h2 class="flashcard-prompt" tabindex="-1">${recall ? englishText : japaneseText}</h2>
+    ${recall ? `<label class="flashcard-spelling" for="flashcard-spelling">Type the Japanese spelling <span class="sub">(optional)</span></label>
+     <input id="flashcard-spelling" class="field" type="text" lang="ja" autocomplete="off" autocapitalize="off" spellcheck="false">` : ""}
     <button type="button" class="btn" data-reveal>Show answer</button>
     <div data-answer hidden>
      <p class="flashcard-answer" tabindex="-1">${recall ? japaneseText : englishText}</p>
+     <p class="flashcard-grade" role="status"></p>
      <div class="flashcard-ratings" aria-label="Rate this card" role="group">
       ${Object.entries(ratings).map(([key, rating]) =>
        `<button type="button" class="btn ghost" data-rating="${key}">${rating.label}</button>`).join("")}
@@ -136,11 +156,28 @@ const flashcardReview = (() => {
     <button type="button" class="flashcard-exit textlink">End review</button>`;
    review.querySelector("h2").focus();
    const reveal = review.querySelector("[data-reveal]");
+   const spelling = review.querySelector("#flashcard-spelling");
+   if(spelling)spelling.onkeydown = event => {
+    if(event.key === "Enter" && !event.isComposing && event.keyCode !== 229){
+     event.preventDefault();
+     reveal.click();
+    }
+   };
    reveal.onclick = () => {
     revealed = true;
     reveal.hidden = true;
     const answer = review.querySelector("[data-answer]");
     answer.hidden = false;
+    if(spelling){
+     spelling.readOnly = true;
+     if(spelling.value.trim()){
+      const accepted = [...spellingForms(japanese), ...spellingForms(reading)];
+      const correct = accepted.includes(spellingKey(spelling.value));
+      const result = answer.querySelector(".flashcard-grade");
+      result.textContent = correct ? "Correct spelling." : "Incorrect spelling.";
+      result.classList.toggle("wrong", !correct);
+     }
+    }
     answer.querySelector("p").focus();
     if(voiceEnabled)listen();
    };

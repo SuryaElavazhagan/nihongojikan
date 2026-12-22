@@ -16,7 +16,7 @@ The browser saves each learner’s draft and submitted attempts for each test. Y
 
 Open **Kanji** to practice Genki I Lessons 3–8. Each lesson includes a short reading passage and word prompts for reading aloud and writing kanji by hand. Open a prompt to check the answer. In **Writing**, choose a kanji and trace its strokes or switch to **From memory**. The writing grid checks stroke order, shape, and direction against [KanjiVG](https://kanjivg.tagaini.net/) (CC BY-SA 3.0).
 
-Connect a read-only [WaniKani personal API token](https://www.wanikani.com/settings/personal_access_tokens) to view meaning and reading mnemonics for the selected kanji. The browser contacts WaniKani directly and retains the token only in the open page. Free accounts can access WaniKani levels 1–3. Lessons 3 and 4 start marked complete, so the first new lesson is Lesson 5. You can change the completion checkboxes in your browser.
+Connect a read-only [WaniKani personal API token](https://www.wanikani.com/settings/personal_access_tokens) to view meaning and reading mnemonics for the selected kanji. The browser contacts WaniKani directly and retains the token only in the open page. Free accounts can access WaniKani levels 1–3. Open **Kanji → WaniKani levels 1–27** to practice by WaniKani level and track which kanji you have drawn from memory in your browser. Levels 4–27 require a paid subscription. [WKStats](https://www.wkstats.com/charts/jlpt) gives a community estimate of JLPT kanji coverage. Lessons 3 and 4 start marked complete, so the first new lesson is Lesson 5. You can change the completion checkboxes in your browser.
 
 ## Flashcards
 
@@ -24,7 +24,7 @@ Connect a read-only [WaniKani personal API token](https://www.wanikani.com/setti
 | --- | --- | --- |
 | N4 preparation | [Download Genki I vocabulary (.apkg)](https://raw.githubusercontent.com/SuryaElavazhagan/nihongojikan/main/n4/genki-1-vocabulary.apkg) | Third edition, Lessons 1–12, plus greetings and numbers |
 
-Open [Flashcards on the study site](https://suryaelavazhagan.github.io/nihongojikan/#flashcards) to review the deck in the browser. Choose **View vocabulary list** to browse words by Genki lesson, including Lessons 9–12. For flashcards, choose a lesson and direction, then reveal each answer and rate it **Fail**, **Hard**, **Good**, or **Easy**. Choose **Start voice review** to say the rating on supported browsers. Review progress is stored in the current browser. GitHub Pages serves the deck as a static JSON file loaded when review starts.
+Open [Flashcards on the study site](https://suryaelavazhagan.github.io/nihongojikan/#flashcards) to review the deck in the browser. Choose **View vocabulary list** to browse words by Genki lesson, including Lessons 9–12. For flashcards, choose a lesson and direction, then reveal each answer and rate it **Fail**, **Hard**, **Good**, or **Easy**. On English-to-Japanese cards, enter the Japanese spelling to have it checked when you reveal the answer. Kana and any spelling shown on the card are accepted. Choose **Start voice review** to say the rating on supported browsers. Review progress is stored in the current browser. GitHub Pages serves the deck as a static JSON file loaded when review starts.
 
 The download panel still provides the Anki package or lets you share it on supported devices. In AlgoApp, open **Import Decks → APKG**, choose the downloaded file, and start the import while online. [AlgoApp import guide](https://www.algoapp.ai/support/solutions/e6465ac1/can-i-use-my-existing-anki-apkg-decks-with-algoapp-/)
 
