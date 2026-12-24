@@ -377,18 +377,20 @@ function showFlashcards(){
  main.innerHTML=`<div class="study flashcards"><div class="titleline"><h1>Genki I flashcards</h1></div>
  <section class="panel" id="flashcard-review">
  <form>
-  <p class="intro">Review by lesson or study the whole deck. Reveal the answer, then rate your recall.</p>
+  <p class="intro">Choose one or more lessons and a mode. Reveal the answer, then rate your recall.</p>
+  <fieldset class="flashcard-lessons"><legend>Lessons</legend>
+   <div class="flashcard-lesson-grid">${["Before Lesson 1",...Array.from({length:12},(_,i)=>`Lesson ${i+1}`)].map((label,i)=>
+    `<label><input type="checkbox" name="lesson" value="${i}"> ${label}</label>`).join("")}</div>
+   <div class="actions"><button type="button" class="btn ghost" data-lessons="all">Select all</button>
+    <button type="button" class="btn ghost" data-lessons="none">Clear</button></div>
+  </fieldset>
   <div class="flashcard-options">
-   <div><label for="flashcard-lesson">Lesson</label> <select class="picker" id="flashcard-lesson" name="lesson"><option value="all">All lessons</option>
-    <option value="0">Before Lesson 1</option>${Array.from({length:12},(_,i)=>`<option value="${i+1}">Lesson ${i+1}</option>`).join("")}
-   </select></div>
-   <div><label for="flashcard-direction">Direction</label> <select class="picker" id="flashcard-direction" name="direction">
-    <option value="read">Japanese → English</option><option value="recall">English → Japanese</option><option value="both">Both directions</option>
+   <div><label for="flashcard-direction">Mode</label> <select class="picker" id="flashcard-direction" name="direction">
+    <option value="read">Japanese → English</option><option value="recall">English → Japanese</option>
+    <option value="listen">Japanese → Japanese (listen and write)</option><option value="mixed">All three modes mixed</option>
    </select></div>
   </div>
-  <p class="sub" data-voice-availability>Reveal the answer and say Fail, Hard, Good, or Easy.</p>
-  <div class="actions"><button type="submit" class="btn" value="voice">Start voice review</button>
-   <button type="submit" class="btn ghost" value="buttons">Start review without mic</button>
+  <div class="actions"><button type="submit" class="btn">Start review</button>
    <button type="button" class="btn ghost" data-vocab-list>View vocabulary list</button></div>
  </form>
  <p class="sub" role="status" data-deck-status></p>
@@ -455,7 +457,10 @@ function render(){
  else if((page==="test"||page==="practice"&&skills.includes(skill))&&valid){main.innerHTML=startPage(i,page,skill);document.querySelector("#begin").onclick=()=>begin(page,i,skill)}
  else if(page==="review"){main.innerHTML=review();const b=document.querySelector("#review-start");if(b)b.onclick=()=>begin("review",0,null)}
  else if(page==="literacy"&&level==="wanikani"){
-  main.innerHTML=`${back("literacy","All kanji lessons")}${kanjiWriting.markup()}`;
+  main.innerHTML=`${back("literacy","All kanji lessons")}${kanjiWriting.markup()}
+   <section class="panel"><h2>Practice on WaniKani</h2>
+   <p class="intro">Use a browser userscript manager to add the writing grid to WaniKani kanji pages. The original mnemonics stay beside the grid.</p>
+   <a class="btn ghost" href="wanikani-writing.user.js">Install WaniKani writing userscript</a></section>`;
   closeKanjiWriting=kanjiWriting.mount(main.querySelector("#writing-studio"));
  }
  else if(page==="literacy"){

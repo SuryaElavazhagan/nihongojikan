@@ -52,111 +52,141 @@ const flashcardReview = (() => {
   return normal(value).replace(/[〜~・,]/g, "");
  }
 
+ // Kanji spellings from the course vocabulary, keyed by kana reading, so
+ // kana-only cards (Lessons 1–9) also accept the usual kanji spelling.
+ let kanjiByReading;
+ function kanjiFor(reading){
+  if(!kanjiByReading){
+   kanjiByReading = new Map();
+   const lists = typeof lessonVocabulary === "undefined" ? [] : lessonVocabulary;
+   for(const rows of lists)for(const row of rows.split("\n")){
+    const [kana, spelling, , extra = ""] = row.split("|");
+    const key = spellingKey(kana || "");
+    if(!key)continue;
+    if(!kanjiByReading.has(key))kanjiByReading.set(key, new Set());
+    for(const form of [spelling, ...extra.split(",")])if(form)kanjiByReading.get(key).add(form);
+   }
+  }
+  return [...(kanjiByReading.get(spellingKey(reading)) || [])];
+ }
+
+ function acceptedSpellings(japanese, reading){
+  const forms = [japanese, reading].filter(Boolean);
+  return new Set([...forms, ...forms.flatMap(form => spellingForms(form).flatMap(kanjiFor))]
+   .flatMap(spellingForms));
+ }
+
+ const lessonKey = "kotoba-flashcard-lessons-v1";
+ const modes = {
+  read: "Japanese → English",
+  recall: "English → Japanese",
+  listen: "Japanese → Japanese"
+ };
+
  function mount(panel){
   readProgress();
-  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const settings = panel.querySelector("form");
   const review = panel.querySelector("[data-flashcard]");
   const message = panel.querySelector("[data-deck-status]");
-  const voiceStart = settings.querySelector('[value="voice"]');
-  const buttonStart = settings.querySelector('[value="buttons"]');
+  const startButton = settings.querySelector('[type="submit"]');
   const listButton = settings.querySelector("[data-vocab-list]");
   const vocabulary = panel.querySelector("[data-deck-vocabulary]");
-  const lessonPicker = settings.elements.lesson;
-  let voiceEnabled = false;
-  let start = voiceStart;
+  const lessonBoxes = [...settings.querySelectorAll('input[name="lesson"]')];
+  const speech = window.speechSynthesis;
   const lessonLabel = number => number === 0 ? "Before Lesson 1" : "Lesson " + number;
-  if(!Recognition){
-   voiceStart.hidden = true;
-   buttonStart.classList.remove("ghost");
-   buttonStart.textContent = "Start review";
-   start = buttonStart;
-   panel.querySelector("[data-voice-availability]").textContent = "Voice ratings are unavailable in this browser. Use the rating buttons.";
-  }
   let queue = [];
   let current;
   let total = 0;
   let revealed = false;
-  let microphone;
   let active = true;
   let browsing = false;
 
-  function stopListening(){
-   const listening = microphone;
-   microphone = undefined;
-   if(listening)listening.abort();
+  let savedLessons = ["1"];
+  try{
+   const saved = JSON.parse(localStorage.getItem(lessonKey));
+   if(Array.isArray(saved))savedLessons = saved.map(String);
+  }catch{}
+  lessonBoxes.forEach(box => box.checked = savedLessons.includes(box.value));
+
+  function selectedLessons(){
+   return new Set(lessonBoxes.filter(box => box.checked).map(box => Number(box.value)));
   }
+  function lessonsChanged(){
+   try{localStorage.setItem(lessonKey, JSON.stringify(lessonBoxes.filter(box => box.checked).map(box => box.value)))}catch{}
+   if(browsing)withDeck(showVocabulary);
+  }
+  lessonBoxes.forEach(box => box.onchange = lessonsChanged);
+  settings.querySelectorAll("[data-lessons]").forEach(button => button.onclick = () => {
+   lessonBoxes.forEach(box => box.checked = button.dataset.lessons === "all");
+   lessonsChanged();
+  });
 
-  function listen(){
-   if(!Recognition || microphone || !revealed)return;
-   const status = review.querySelector("[data-voice-status]");
-   const button = review.querySelector("[data-listen]");
-   const listening = new Recognition();
-   microphone = listening;
-   listening.lang = "en-US";
-   listening.interimResults = false;
-   button.disabled = true;
-   status.textContent = "Starting microphone…";
+  function japaneseVoice(){
+   return speech?.getVoices().find(voice => /^ja(-|_|$)/i.test(voice.lang));
+  }
+  speech?.getVoices();
 
-   function finish(text){
-    if(microphone !== listening)return;
-    microphone = undefined;
-    listening.abort();
-    status.textContent = text;
-    button.disabled = false;
+  function say(text){
+   const status = review.querySelector("[data-speech-status]");
+   if(!speech || !window.SpeechSynthesisUtterance){
+    if(status)status.textContent = "Audio is unavailable in this browser. Reveal the answer to see the word.";
+    return;
    }
-
-   listening.onstart = () => {
-    if(microphone === listening)status.textContent = "Listening… Say Fail, Hard, Good, or Easy.";
-   };
-   listening.onresult = event => {
-    if(microphone !== listening)return;
-    const spoken = event.results[event.resultIndex][0].transcript.trim().toLowerCase().replace(/[.!?]+$/, "");
-    if(Object.hasOwn(ratings, spoken))rate(spoken);
-    else finish("Say one rating: Fail, Hard, Good, or Easy. Tap Listen to try again.");
-   };
-   listening.onerror = event => finish(event.error === "not-allowed" || event.error === "service-not-allowed"
-    ? "Microphone access is unavailable. You can use the rating buttons."
-    : "Voice rating unavailable. Try Listen again or use the buttons.");
-   listening.onend = () => finish("No rating heard. Tap Listen to try again.");
-   try{listening.start()}
-   catch{finish("Couldn’t start the microphone. Use the rating buttons or try Listen again.")}
+   speech.cancel();
+   const utterance = new SpeechSynthesisUtterance(text);
+   utterance.lang = "ja-JP";
+   utterance.rate = 0.85;
+   const voice = japaneseVoice();
+   if(voice)utterance.voice = voice;
+   else if(status && speech.getVoices().length)status.textContent = "No Japanese voice found. Install one in your device’s speech settings.";
+   speech.speak(utterance);
   }
 
   function showCard(){
+   speech?.cancel();
    current = queue.shift();
    revealed = false;
    if(!current){
     settings.hidden = false;
     review.innerHTML = "";
     message.textContent = "Round complete. " + total + " cards reviewed.";
-    start.focus();
+    startButton.focus();
     return;
    }
-   const {lesson, japanese, reading, english, recall} = current;
+   const {lesson, japanese, reading, english, mode} = current;
+   const writes = mode !== "read";
    const japaneseText = '<span class="jp" lang="ja">' + escapeHtml(japanese) + '</span>' +
     (reading && reading !== japanese ? '<span class="flashcard-reading" lang="ja">' + escapeHtml(reading) + '</span>' : "");
    const englishText = escapeHtml(english);
+   const prompt = mode === "read" ? japaneseText : mode === "recall" ? englishText
+    : '<button type="button" class="btn flashcard-play" data-play>▶ Play word</button>';
+   const answerText = mode === "read" ? englishText : mode === "recall" ? japaneseText
+    : japaneseText + '<span class="flashcard-meaning">' + englishText + '</span>';
    review.innerHTML = `
-    <div class="between sub"><span>${lessonLabel(lesson)} · ${recall ? "English → Japanese" : "Japanese → English"}</span>
+    <div class="between sub"><span>${lessonLabel(lesson)} · ${modes[mode]}</span>
      <span>${total - queue.length} of ${total}</span></div>
-    <h2 class="flashcard-prompt" tabindex="-1">${recall ? englishText : japaneseText}</h2>
-    ${recall ? `<label class="flashcard-spelling" for="flashcard-spelling">Type the Japanese spelling <span class="sub">(optional)</span></label>
+    <h2 class="flashcard-prompt" tabindex="-1">${prompt}</h2>
+    ${mode === "listen" ? '<p class="sub" role="status" data-speech-status></p>' : ""}
+    ${writes ? `<label class="flashcard-spelling" for="flashcard-spelling">Write it in hiragana, katakana, or kanji <span class="sub">(optional)</span></label>
      <input id="flashcard-spelling" class="field" type="text" lang="ja" autocomplete="off" autocapitalize="off" spellcheck="false">` : ""}
     <button type="button" class="btn" data-reveal>Show answer</button>
     <div data-answer hidden>
-     <p class="flashcard-answer" tabindex="-1">${recall ? japaneseText : englishText}</p>
+     <p class="flashcard-answer" tabindex="-1">${answerText}</p>
      <p class="flashcard-grade" role="status"></p>
      <div class="flashcard-ratings" aria-label="Rate this card" role="group">
       ${Object.entries(ratings).map(([key, rating]) =>
        `<button type="button" class="btn ghost" data-rating="${key}">${rating.label}</button>`).join("")}
      </div>
-     ${Recognition ? '<button type="button" class="btn ghost" data-listen>Listen for rating</button><p class="sub" role="status" data-voice-status></p>' : ""}
     </div>
     <button type="button" class="flashcard-exit textlink">End review</button>`;
-   review.querySelector("h2").focus();
    const reveal = review.querySelector("[data-reveal]");
    const spelling = review.querySelector("#flashcard-spelling");
+   const play = review.querySelector("[data-play]");
+   if(play){
+    play.onclick = () => say(reading || japanese);
+    say(reading || japanese);
+    (spelling || play).focus();
+   }else review.querySelector("h2").focus();
    if(spelling)spelling.onkeydown = event => {
     if(event.key === "Enter" && !event.isComposing && event.keyCode !== 229){
      event.preventDefault();
@@ -171,35 +201,30 @@ const flashcardReview = (() => {
     if(spelling){
      spelling.readOnly = true;
      if(spelling.value.trim()){
-      const accepted = [...spellingForms(japanese), ...spellingForms(reading)];
-      const correct = accepted.includes(spellingKey(spelling.value));
+      const correct = acceptedSpellings(japanese, reading).has(spellingKey(spelling.value));
       const result = answer.querySelector(".flashcard-grade");
       result.textContent = correct ? "Correct spelling." : "Incorrect spelling.";
       result.classList.toggle("wrong", !correct);
      }
     }
     answer.querySelector("p").focus();
-    if(voiceEnabled)listen();
    };
    review.querySelectorAll("[data-rating]").forEach(button => {
     button.onclick = () => rate(button.dataset.rating);
    });
-   const listenButton = review.querySelector("[data-listen]");
-   if(listenButton)listenButton.onclick = listen;
    review.querySelector(".flashcard-exit").onclick = () => {
-    stopListening();
+    speech?.cancel();
     current = undefined;
     revealed = false;
     queue = [];
     review.innerHTML = "";
     settings.hidden = false;
-    start.focus();
+    startButton.focus();
    };
   }
 
   function rate(rating){
    if(!current || !revealed)return;
-   stopListening();
    readProgress();
    const interval = Math.min(365, ratings[rating].days(progress[current.id]?.interval || 0));
    progress[current.id] = {interval, due: Date.now() + interval * day};
@@ -214,18 +239,22 @@ const flashcardReview = (() => {
 
   async function withDeck(action){
    if(listButton.disabled)return;
-   voiceStart.disabled = buttonStart.disabled = listButton.disabled = true;
+   const lessons = selectedLessons();
+   if(!lessons.size){
+    message.textContent = "Select at least one lesson.";
+    return;
+   }
+   startButton.disabled = listButton.disabled = true;
    message.textContent = "Loading deck…";
    try{
     const notes = await loadDeck();
     if(!active)return;
     message.textContent = "";
-    const selected = lessonPicker.value;
-    action(selected === "all" ? notes : notes.filter(note => note[1] === Number(selected)));
+    action(notes.filter(note => lessons.has(note[1])));
    }catch{
     if(active)message.textContent = "Couldn’t load the deck. Check your connection and try again.";
    }finally{
-    voiceStart.disabled = buttonStart.disabled = listButton.disabled = false;
+    startButton.disabled = listButton.disabled = false;
    }
   }
 
@@ -251,25 +280,21 @@ const flashcardReview = (() => {
    showVocabulary(notes);
    vocabulary.querySelector("h2").focus();
   });
-  lessonPicker.onchange = () => {
-   if(browsing)withDeck(showVocabulary);
-  };
-
   settings.onsubmit = event => {
    event.preventDefault();
-   start = event.submitter || start;
-   voiceEnabled = start === voiceStart;
    withDeck(notes => {
     readProgress();
     const now = Date.now();
     const direction = settings.elements.direction.value;
-    const directions = direction === "both" ? [false, true] : [direction === "recall"];
+    const chosen = direction === "mixed" ? Object.keys(modes) : [direction];
     queue = notes.flatMap(([guid, lesson, japanese, reading, english]) =>
-     directions.map(recall => ({id: guid + (recall ? "/recall" : "/read"), lesson, japanese, reading, english, recall})))
+     chosen.map(mode => ({id: guid + "/" + mode, lesson, japanese, reading, english, mode})));
+    // Shuffle first so a round draws from every selected lesson; the stable
+    // sort then puts overdue cards ahead of new ones.
+    queue = shuffle(queue)
      .filter(card => (progress[card.id]?.due ?? now) <= now)
      .sort((a, b) => (progress[a.id]?.due ?? now) - (progress[b.id]?.due ?? now))
      .slice(0, 20);
-    if(direction === "both")queue = shuffle(queue);
     total = queue.length;
     message.textContent = total ? "" : "No cards are due for this selection.";
     if(total){
@@ -283,7 +308,7 @@ const flashcardReview = (() => {
 
   return () => {
    active = false;
-   stopListening();
+   speech?.cancel();
   };
  }
 
